@@ -6,7 +6,7 @@
 <title>Ruang Diskusi</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f3f4f6; color: #111827; padding-bottom: 12px; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f3f4f6; color: #111827; padding-bottom: 0; }
   header { background: #1f2937; color: #fff; padding: 14px 16px; }
   header h1 { font-size: 20px; }
   header p { font-size: 13px; opacity: .8; margin-top: 2px; }
@@ -138,7 +138,7 @@
   .composer button.send { margin-left: auto; background: #00a884; color: #fff; border: none; border-radius: 50%; width: 46px; height: 46px; padding: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
   .composer button.send svg { width: 22px; height: 22px; display: block; }
   .composer button.send:disabled { opacity: .5; cursor: wait; }
-  #err { color: #dc2626; font-size: 13px; margin-top: 8px; min-height: 16px; }
+  #err { color: #dc2626; font-size: 13px; margin-top: 0; min-height: 0; }
   /* Layar kunci: menutupi seluruh halaman sampai kode masuk ditempel. */
   #lockscreen { position: fixed; inset: 0; background: #0b141a; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; }
   #lockscreen.hidden { display: none; }
@@ -182,6 +182,12 @@
   .sidebar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
   #msgs { scrollbar-width: thin; scrollbar-color: #3a4a52 transparent; }
   .sidebar { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+  /* Scrollbar kolom ketik: tipis dan menyamar dengan latar (V37). */
+  .composer textarea::-webkit-scrollbar { width: 6px; }
+  .composer textarea::-webkit-scrollbar-track { background: transparent; }
+  .composer textarea::-webkit-scrollbar-thumb { background: #4a5a64; border-radius: 999px; }
+  .composer textarea::-webkit-scrollbar-thumb:hover { background: #5b6b76; }
+  .composer textarea { scrollbar-width: thin; scrollbar-color: #4a5a64 transparent; }
   .lockcard form { display: contents; }
 </style>
 </head>

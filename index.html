@@ -6,7 +6,7 @@
 <title>Ruang Diskusi</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f3f4f6; color: #111827; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f3f4f6; color: #111827; padding-bottom: 12px; }
   header { background: #1f2937; color: #fff; padding: 14px 16px; }
   header h1 { font-size: 20px; }
   header p { font-size: 13px; opacity: .8; margin-top: 2px; }
@@ -125,7 +125,18 @@
   .composer button.send { margin-left: auto; background: #00a884; color: #fff; border: none; border-radius: 10px; padding: 10px 20px; font-size: 15px; cursor: pointer; }
   .composer button.send:disabled { opacity: .5; cursor: wait; }
   #err { color: #dc2626; font-size: 13px; margin-top: 8px; min-height: 16px; }
-  footer { text-align: center; color: #9ca3af; font-size: 12px; padding: 4px 8px; }
+  /* Layar kunci: menutupi seluruh halaman sampai kode masuk ditempel. */
+  #lockscreen { position: fixed; inset: 0; background: #0b141a; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #lockscreen.hidden { display: none; }
+  .lockcard { background: #111b21; border: 1px solid #222d34; border-radius: 16px; padding: 24px 20px; width: 100%; max-width: 340px; text-align: center; }
+  .lockcard h2 { margin: 0 0 8px; font-size: 20px; color: #e9edef; }
+  .lockcard p { color: #8696a0; font-size: 14px; margin: 0 0 16px; }
+  .lockcard input { width: 100%; box-sizing: border-box; background: #2a3942; border: 1px solid #2a3942; color: #e9edef; border-radius: 10px; padding: 11px 12px; font-size: 16px; margin-bottom: 10px; text-align: center; }
+  .lockcard input::placeholder { color: #8696a0; }
+  .lockcard button { width: 100%; background: #00a884; color: #fff; border: none; border-radius: 10px; padding: 12px; font-size: 15px; cursor: pointer; margin-bottom: 10px; }
+  .lockcard button:disabled { opacity: .5; cursor: wait; }
+  .lockcard .lockinfo { color: #00a884; font-size: 13px; min-height: 18px; margin-bottom: 8px; }
+  .lockcard .lockerr { color: #f15c6d; font-size: 13px; min-height: 18px; }
   @media (max-width: 760px) {
     .wrap { padding: 8px; }
     header { padding: 10px 12px; }
@@ -153,8 +164,20 @@
 <body>
 <header>
   <h1>Ruang Diskusi</h1>
-  <p>Diskusi via teks, kirim foto, video, dan dokumen. Tanpa login, cukup isi nama.</p>
+  <p>Diskusi via teks, kirim foto, video, dan dokumen. Masuk dengan kode dari Koda.</p>
 </header>
+<div id="lockscreen">
+  <div class="lockcard">
+    <h2>🔒 Ruang Diskusi</h2>
+    <p>Website ini terkunci. Minta kode masuk ke Koda, lalu tempel di sini.</p>
+    <input id="lockNama" type="text" maxlength="30" placeholder="Nama kamu..." autocomplete="off">
+    <button id="mintaKodeBtn" type="button">Minta kode</button>
+    <div class="lockinfo" id="lockInfo"></div>
+    <input id="lockKode" type="text" maxlength="6" placeholder="Tempel kode 6 angka" autocomplete="off" inputmode="numeric">
+    <button id="masukBtn" type="button">Masuk</button>
+    <div class="lockerr" id="lockErr"></div>
+  </div>
+</div>
 <div class="wrap">
   <div class="namebar">
     <input id="nama" type="text" maxlength="30" placeholder="Nama kamu..." autocomplete="off">
@@ -216,7 +239,6 @@
     </div>
   </div>
 </div>
-<footer>Mosi Group</footer>
 
 <script>
   // Backend: Google Apps Script (Web App, Execute as Me, Anyone).
@@ -346,9 +368,23 @@
     return d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + jam;
   }
 
+  // ---------- Kunci masuk (kode via Koda) ----------
+  // Sesi tersimpan di browser (nama + token). Token didapat dari verifyCode
+  // setelah kode 6 angka ditempel; semua panggilan api() membawanya otomatis.
+  var sesiNama = '';
+  var sesiToken = '';
+  try {
+    var sesiTersimpan = JSON.parse(localStorage.getItem('rd_sesi') || 'null');
+    if (sesiTersimpan && sesiTersimpan.nama && sesiTersimpan.token) {
+      sesiNama = sesiTersimpan.nama;
+      sesiToken = sesiTersimpan.token;
+    }
+  } catch (e) {}
+
   // Panggil API: baca lewat GET, tulis lewat POST (text/plain supaya tanpa preflight CORS).
   function api(action, data, method) {
     data = data || {};
+    if (sesiToken) data.token = sesiToken;
     var p;
     if (method === 'POST') {
       var body = { action: action };
@@ -392,8 +428,15 @@
   function renderOnline(list) {
     var named = list.filter(function (u) { return !u.viewer; });
     var viewers = list.filter(function (u) { return u.viewer; });
+    // Koda standby lewat cron (bukan heartbeat browser), jadi tidak pernah muncul
+    // di daftar online — padahal Koda selalu standby. Tampilkan Koda paling atas
+    // sebagai online supaya statusnya kelihatan (juga bikin titik Koda hijau di
+    // "Online Grup" tiap grup).
+    if (!named.some(function (u) { return u.nama.toLowerCase() === 'koda'; })) {
+      named.unshift({ nama: 'Koda', viewer: false, warna: '#111827' });
+    }
     lastOnline = { orang: named.length, penonton: viewers.length };
-    document.getElementById('onlineTitle').textContent = '👥 Online (' + list.length + ')';
+    document.getElementById('onlineTitle').textContent = '👥 Online (' + (named.length + viewers.length) + ')';
     var html = '';
     named.forEach(function (u) {
       var w = u.warna || '#111827';
@@ -943,14 +986,65 @@
   // tidak terlalu panjang — ketuk ▾ di samping "💬 Grup" untuk membuka.
   if (window.innerWidth <= 760) document.getElementById('sidebar').classList.add('collapsed');
 
-  muatRuang();
-  muatPesan(true);
-  muatUsers();
-  heartbeat();
-  muatOnline();
-  muatPerangkat();
-  setInterval(function () { muatPesan(false); }, 3000);
-  setInterval(function () { heartbeat(); muatOnline(); muatUsers(); }, 20000);
+  // ---------- Layar kunci ----------
+  function tampilkanLock() { document.getElementById('lockscreen').classList.remove('hidden'); }
+  function sembunyikanLock() { document.getElementById('lockscreen').classList.add('hidden'); }
+
+  // Masuk ke aplikasi: kunci ditutup, nama diambil dari sesi (tidak bisa diganti
+  // di namebar), lalu semua muatan awal jalan.
+  function mulaiAplikasi() {
+    sembunyikanLock();
+    namaInput.value = sesiNama;
+    namaInput.disabled = true;
+    namaInput.title = 'Nama dari kode masuk';
+    muatRuang();
+    muatPesan(true);
+    muatUsers();
+    heartbeat();
+    muatOnline();
+    muatPerangkat();
+    setInterval(function () { muatPesan(false); }, 3000);
+    setInterval(function () { heartbeat(); muatOnline(); muatUsers(); }, 20000);
+  }
+
+  document.getElementById('mintaKodeBtn').addEventListener('click', function () {
+    var nm = document.getElementById('lockNama').value.trim();
+    var errEl = document.getElementById('lockErr');
+    var infoEl = document.getElementById('lockInfo');
+    errEl.textContent = '';
+    if (!nm) { errEl.textContent = 'Isi nama dulu ya.'; return; }
+    infoEl.textContent = 'Meminta kode...';
+    api('requestCode', { nama: nm }, 'POST').then(function () {
+      infoEl.textContent = 'Kode sudah dikirim ke Koda. Minta kodenya ke Andi, lalu tempel di kolom bawah. Berlaku 30 menit.';
+    }).catch(function (e) { infoEl.textContent = ''; errEl.textContent = e.message; });
+  });
+
+  document.getElementById('masukBtn').addEventListener('click', function () {
+    var nm = document.getElementById('lockNama').value.trim();
+    var kd = document.getElementById('lockKode').value.trim();
+    var errEl = document.getElementById('lockErr');
+    errEl.textContent = '';
+    if (!nm || !kd) { errEl.textContent = 'Isi nama dan kode dulu ya.'; return; }
+    api('verifyCode', { nama: nm, kode: kd }, 'POST').then(function (r) {
+      sesiNama = nm;
+      sesiToken = r.token;
+      localStorage.setItem('rd_sesi', JSON.stringify({ nama: nm, token: r.token }));
+      mulaiAplikasi();
+    }).catch(function (e) { errEl.textContent = e.message; });
+  });
+
+  document.getElementById('lockKode').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('masukBtn').click(); }
+  });
+
+  // Cek sesi tersimpan: kalau masih valid langsung masuk, kalau tidak tampilkan kunci.
+  if (sesiNama && sesiToken) {
+    api('checkSession', { nama: sesiNama, token: sesiToken }).then(function (r) {
+      if (r.ok) mulaiAplikasi(); else tampilkanLock();
+    }).catch(function () { tampilkanLock(); });
+  } else {
+    tampilkanLock();
+  }
 </script>
 </body>
 </html>

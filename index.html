@@ -20,6 +20,7 @@
   .namebar input { flex: 0 0 auto; width: 160px; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 15px; }
   .namebar input:disabled { background: #f3f4f6; color: #374151; }
   .namebar button { padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; font-size: 15px; cursor: pointer; }
+  .namebar #logoutBtn { color: #dc2626; }
   .saya { opacity: .7; font-size: 12px; }
   .rooms { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
   .roomsMobile { display: none; }
@@ -172,6 +173,24 @@
     .msg .bubble { max-width: 90%; }
     .msg .avatar { width: 32px; height: 32px; font-size: 14px; }
   }
+  /* Scrollbar yang rapi dan selalu kelihatan (V30) — bukan default browser. */
+  #msgs::-webkit-scrollbar, .sidebar::-webkit-scrollbar { width: 10px; }
+  #msgs::-webkit-scrollbar-track, .sidebar::-webkit-scrollbar-track { background: transparent; }
+  #msgs::-webkit-scrollbar-thumb { background: #3a4a52; border-radius: 999px; border: 2px solid #0b141a; }
+  #msgs::-webkit-scrollbar-thumb:hover { background: #556670; }
+  .sidebar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; border: 2px solid #fff; }
+  .sidebar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  #msgs { scrollbar-width: thin; scrollbar-color: #3a4a52 transparent; }
+  .sidebar { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+  .lockcard form { display: contents; }
+  /* Desktop: chat mengisi layar, composer nempel di bawah (V31). */
+  @media (min-width: 761px) {
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+    .wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .layout { flex: 1; min-height: 0; align-items: stretch; }
+    .maincol { display: flex; flex-direction: column; min-height: 0; }
+    #msgs { flex: 1; height: auto; min-height: 420px; }
+  }
 </style>
 </head>
 <body>
@@ -183,8 +202,10 @@
   <div class="lockcard">
     <h2>🔒 Ruang Diskusi</h2>
     <p>Website ini terkunci. Masukkan password untuk masuk.</p>
-    <input id="lockPassword" type="password" placeholder="Password..." autocomplete="off">
-    <button id="masukBtn" type="button">Masuk</button>
+    <form id="lockForm">
+      <input id="lockPassword" type="password" placeholder="Password..." autocomplete="off">
+      <button id="masukBtn" type="button">Masuk</button>
+    </form>
     <div class="lockerr" id="lockErr"></div>
   </div>
 </div>
@@ -192,6 +213,7 @@
   <div class="namebar">
     <input id="nama" type="text" maxlength="12" placeholder="Nama kamu..." autocomplete="off">
     <button id="renameBtn" type="button" title="Klik untuk ganti nama">✎</button>
+    <button id="logoutBtn" type="button" title="Keluar dari room">Keluar</button>
   </div>
   <div class="lockbar" id="lockbar" style="display:none"></div>
   <details class="aturan">
@@ -304,6 +326,16 @@
     namaInput.focus();
     namaInput.select();
   });
+  // Keluar: bersihkan sesi, matikan polling, kembali ke layar kunci (V34).
+  document.getElementById('logoutBtn').addEventListener('click', function () {
+    if (!confirm('Keluar dari Ruang Diskusi?')) return;
+    berhentiInterval();
+    localStorage.removeItem('rd_sesi');
+    sesiToken = '';
+    sesiNama = '';
+    sesiPassword = false;
+    tampilkanLock();
+  });
   namaInput.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); namaInput.blur(); }
   });
@@ -313,6 +345,7 @@
     localStorage.setItem('rd_nama', nm);
     // Sesi kode lama terikat nama lama — ganti nama berarti masuk ulang pakai password.
     if (!sesiPassword && sesiToken) {
+      berhentiInterval();
       localStorage.removeItem('rd_sesi');
       sesiToken = '';
       tampilkanLock();
@@ -940,15 +973,25 @@
         if (m) setReply(m);
       };
     });
-    if (dekatBawah || lastRenderKey === '') msgsEl.scrollTop = msgsEl.scrollHeight;
+    if (dekatBawah) msgsEl.scrollTop = msgsEl.scrollHeight;
   }
 
   // Gambar ulang hanya kalau isi berubah (server + pesan yang masih terkirim).
   function renderSemua() {
     var key = lastList.length + '|' + pending.length + '|' + pending.map(function (p) { return p.teks; }).join('~');
     if (key === lastRenderKey) return;
+    var pertama = (lastRenderKey === '');
     lastRenderKey = key;
     renderPesan(lastList.concat(pending));
+    // Buka halaman / pindah room: langsung mentok ke bawah (V32). Dulu kondisi
+    // "pertama" dicek di renderPesan setelah key diubah, jadi tidak pernah jalan.
+    if (pertama && lastList.length) {
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+      setTimeout(function () {
+        var dekatBawah = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 120;
+        if (dekatBawah) msgsEl.scrollTop = msgsEl.scrollHeight;
+      }, 500);
+    }
   }
 
   // Samakan teks sebelum dibandingkan: spasi/baris baru berlebih dianggap sama,
@@ -1102,6 +1145,13 @@
   function tampilkanLock() { document.getElementById('lockscreen').classList.remove('hidden'); }
   function sembunyikanLock() { document.getElementById('lockscreen').classList.add('hidden'); }
 
+  // Polling pesan + kehadiran — ID-nya disimpan supaya bisa dimatikan saat keluar (V34).
+  var intervalPesan = null, intervalHadir = null;
+  function berhentiInterval() {
+    if (intervalPesan) { clearInterval(intervalPesan); intervalPesan = null; }
+    if (intervalHadir) { clearInterval(intervalHadir); intervalHadir = null; }
+  }
+
   // Masuk ke aplikasi: kunci ditutup, lalu semua muatan awal jalan.
   // Nama dipatenkan (kunciNama): kotak terkunci kalau sudah ada nama,
   // bisa diubah hanya lewat tombol ✎ di sampingnya.
@@ -1119,11 +1169,13 @@
     heartbeat();
     muatOnline();
     muatPerangkat();
-    setInterval(function () { muatPesan(false); }, 3000);
-    setInterval(function () { heartbeat(); muatOnline(); muatUsers(); }, 10000);
+    berhentiInterval();
+    intervalPesan = setInterval(function () { muatPesan(false); }, 3000);
+    intervalHadir = setInterval(function () { heartbeat(); muatOnline(); muatUsers(); }, 10000);
   }
 
-  document.getElementById('masukBtn').addEventListener('click', function () {
+  // Masuk pakai password — dipanggil tombol Masuk, tombol Enter, dan tombol Go di HP (V33).
+  function masukDenganPassword() {
     var pw = document.getElementById('lockPassword').value;
     var errEl = document.getElementById('lockErr');
     errEl.textContent = '';
@@ -1139,10 +1191,11 @@
       localStorage.setItem('rd_sesi', JSON.stringify({ nama: nm, token: r.token, password: true }));
       mulaiAplikasi();
     }).catch(function (e) { errEl.textContent = e.message; });
-  });
-
+  }
+  document.getElementById('masukBtn').addEventListener('click', masukDenganPassword);
+  document.getElementById('lockForm').addEventListener('submit', function (e) { e.preventDefault(); masukDenganPassword(); });
   document.getElementById('lockPassword').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('masukBtn').click(); }
+    if (e.key === 'Enter') { e.preventDefault(); masukDenganPassword(); }
   });
 
   // Cek sesi tersimpan: kalau masih valid langsung masuk, kalau tidak tampilkan kunci.

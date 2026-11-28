@@ -941,12 +941,17 @@
   function pasangTinggiChat() {
     var composer = document.querySelector('.composer');
     if (!msgsEl || !composer) return;
-    var atas = msgsEl.getBoundingClientRect().top + window.scrollY;
+    // Pakai posisi relatif viewport (bukan absolut dokumen) supaya hasilnya
+    // benar di posisi scroll berapa pun — dulu pakai scrollY, jadi kalau browser
+    // mengembalikan posisi scroll lama saat refresh, tingginya kependekan
+    // sebesar scroll itu dan composer melayang di atas bawah layar.
+    var atas = msgsEl.getBoundingClientRect().top;
     var h = window.innerHeight - atas - composer.offsetHeight;
     if (h < 200) h = 200;
     msgsEl.style.height = h + 'px';
   }
   window.addEventListener('resize', pasangTinggiChat);
+  window.addEventListener('load', pasangTinggiChat);
 
   function renderPesan(list) {
     listTerkirim = list;
@@ -1201,6 +1206,7 @@
     muatOnline();
     muatPerangkat();
     pasangTinggiChat();
+    setTimeout(pasangTinggiChat, 500);
     berhentiInterval();
     intervalPesan = setInterval(function () { muatPesan(false); }, 3000);
     intervalHadir = setInterval(function () { heartbeat(); muatOnline(); muatUsers(); }, 10000);

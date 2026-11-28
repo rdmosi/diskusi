@@ -290,10 +290,10 @@
       <div class="rooms" id="rooms"></div>
       <h3><span id="onlineTitle">👥 Online</span><button class="sectoggle" data-target="onlist" type="button" title="Sembunyikan">▾</button></h3>
       <div class="onlist" id="onlist"><div class="onempty">Memuat...</div></div>
-      <h3 class="sideSecTitle"><span id="offlineTitle">💤 Offline</span><button class="sectoggle" data-target="offlist" type="button" title="Sembunyikan">▾</button></h3>
-      <div class="onlist" id="offlist"><div class="onempty">Memuat...</div></div>
-      <h3 class="sideSecTitle"><span id="usersTitle">👥 Semua User</span><button class="sectoggle" data-target="usersList" type="button" title="Sembunyikan">▾</button></h3>
-      <div class="onlist" id="usersList"><div class="onempty">Memuat...</div></div>
+      <h3 class="sideSecTitle"><span id="offlineTitle">💤 Offline</span><button class="sectoggle" data-target="offlist" type="button" title="Tampilkan">▸</button></h3>
+      <div class="onlist hidden" id="offlist"><div class="onempty">Memuat...</div></div>
+      <h3 class="sideSecTitle"><span id="usersTitle">👥 Semua User</span><button class="sectoggle" data-target="usersList" type="button" title="Tampilkan">▸</button></h3>
+      <div class="onlist hidden" id="usersList"><div class="onempty">Memuat...</div></div>
       <div class="sideHint" id="usersHint"></div>
       <h3 class="sideSecTitle"><span id="bintangTitle">⭐ Berbintang</span><button class="sectoggle" data-target="bintangList" type="button" title="Sembunyikan">▾</button></h3>
       <div class="onlist" id="bintangList"><div class="onempty">Belum ada pesan berbintang.</div></div>
@@ -386,6 +386,30 @@
   var terpilih = {}; // idx di listTerkirim -> true
   var menuIdx = null; // idx pesan yang menunya sedang terbuka
   var toastTimer = 0;
+
+  // Scroll otomatis ke paling bawah saat masuk web (V63): fase "masuk" aktif
+  // sejak pesan pertama terisi sampai user sengaja scroll ke atas atau 5 detik
+  // berlalu. Selama fase ini, setiap render / ukur ulang tinggi / gambar yang
+  // telat load langsung mentok ke bawah lagi — supaya scroll tidak kalah dengan
+  // perubahan tinggi yang datang belakangan (gambar Drive, pasangTinggiChat).
+  var scrollMasuk = false;
+  var scrollMasukTimer = 0;
+  function scrollBawah() { msgsEl.scrollTop = msgsEl.scrollHeight; }
+  function mulaiScrollMasuk() {
+    scrollMasuk = true;
+    scrollBawah();
+    clearTimeout(scrollMasukTimer);
+    scrollMasukTimer = setTimeout(function () { scrollMasuk = false; }, 5000);
+    [500, 1500, 3000].forEach(function (t) {
+      setTimeout(function () { if (scrollMasuk) scrollBawah(); }, t);
+    });
+  }
+  // User sengaja scroll ke atas = hentikan fase masuk (jangan ditarik ke bawah).
+  msgsEl.addEventListener('scroll', function () {
+    if (scrollMasuk && msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight > 120) scrollMasuk = false;
+  }, { passive: true });
+  // Gambar (thumbnail Drive) yang telat load bikin konten memanjang — mentok lagi.
+  msgsEl.addEventListener('load', function () { if (scrollMasuk) scrollBawah(); }, true);
   var replybarEl = document.getElementById('replybar');
   var replybarTextEl = document.getElementById('replybarText');
 
@@ -1045,6 +1069,7 @@
     var h = window.innerHeight - atas - composer.offsetHeight;
     if (h < 200) h = 200;
     msgsEl.style.height = h + 'px';
+    if (scrollMasuk) scrollBawah(); // tinggi berubah = posisi bawah ikut geser
   }
   window.addEventListener('resize', pasangTinggiChat);
   window.addEventListener('load', pasangTinggiChat);
@@ -1116,7 +1141,7 @@
         togglePilih(parseInt(el.getAttribute('data-i'), 10));
       };
     });
-    if (dekatBawah) msgsEl.scrollTop = msgsEl.scrollHeight;
+    if (dekatBawah || scrollMasuk) scrollBawah();
   }
 
   // ---------- Fitur pesan: teruskan, salin, bintang, pilih, hapus (V57) ----------
@@ -1549,15 +1574,9 @@
     var pertama = (lastRenderKey === '');
     lastRenderKey = key;
     renderPesan(lastList.concat(pending));
-    // Buka halaman / pindah room: langsung mentok ke bawah (V32). Dulu kondisi
-    // "pertama" dicek di renderPesan setelah key diubah, jadi tidak pernah jalan.
+    // Buka halaman / pindah room: langsung mentok ke bawah (V32, V63).
     if (pertama && lastList.length) {
-      msgsEl.scrollTop = msgsEl.scrollHeight;
-      // V46: scroll ulang TANPA guard dekatBawah — gambar (thumbnail Drive) yang
-      // telat load bikin tinggi konten nambah setelah scroll pertama, dan guard
-      // lama justru membatalkan scroll ulang tepat saat dibutuhkan.
-      setTimeout(function () { msgsEl.scrollTop = msgsEl.scrollHeight; }, 500);
-      setTimeout(function () { msgsEl.scrollTop = msgsEl.scrollHeight; }, 1500);
+      mulaiScrollMasuk();
     }
   }
 
@@ -1584,12 +1603,10 @@
         });
         updateStatus();
         renderSemua();
-        // V48: daftar baru terisi setelah sebelumnya kosong (mis. GET pertama
+        // V48/V63: daftar baru terisi setelah sebelumnya kosong (mis. GET pertama
         // kosong) — paksa scroll ke bawah, jangan andalkan "pertama" saja.
         if (duluKosong && lastList.length) {
-          msgsEl.scrollTop = msgsEl.scrollHeight;
-          setTimeout(function () { msgsEl.scrollTop = msgsEl.scrollHeight; }, 500);
-          setTimeout(function () { msgsEl.scrollTop = msgsEl.scrollHeight; }, 1500);
+          mulaiScrollMasuk();
         }
       })
       .catch(function (e) {

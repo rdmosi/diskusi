@@ -117,13 +117,11 @@
   .replybar .rb-x { background: none; border: none; cursor: pointer; color: #8696a0; font-size: 14px; flex-shrink: 0; }
   .empty { color: #8696a0; text-align: center; padding: 40px 0; font-size: 14px; }
   .composer { margin-top: 12px; background: #111b21; border: 1px solid #222d34; border-radius: 12px; padding: 10px; }
-  .composer textarea { width: 100%; border: 1px solid #2a3942; background: #2a3942; color: #e9edef; border-radius: 10px; padding: 10px 12px; font-size: 15px; font-family: inherit; resize: vertical; min-height: 44px; }
-  .composer textarea::placeholder { color: #8696a0; }
   .composer .row { display: flex; gap: 8px; align-items: flex-end; }
-  .composer textarea { flex: 1; border: 1px solid #2a3942; background: #2a3942; color: #e9edef; border-radius: 10px; padding: 10px 12px; font-size: 15px; font-family: inherit; resize: vertical; min-height: 44px; }
+  .composer textarea { flex: 1; width: 100%; box-sizing: border-box; border: 1px solid #2a3942; background: #2a3942; color: #e9edef; border-radius: 23px; padding: 12px 14px; font-size: 15px; line-height: 22px; font-family: inherit; resize: none; overflow-y: auto; height: 46px; min-height: 46px; max-height: 120px; }
   .composer textarea::placeholder { color: #8696a0; }
   .attachwrap { position: relative; flex-shrink: 0; }
-  .attachbtn { width: 40px; height: 40px; border-radius: 50%; border: none; background: #2a3942; color: #e9edef; font-size: 24px; line-height: 1; cursor: pointer; transition: transform .15s, background .15s; margin-bottom: 2px; }
+  .attachbtn { width: 46px; height: 46px; border-radius: 50%; border: none; background: #2a3942; color: #e9edef; font-size: 24px; line-height: 1; cursor: pointer; transition: transform .15s, background .15s; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .attachbtn.open { transform: rotate(45deg); background: #00a884; }
   .attachmenu { position: absolute; bottom: 48px; left: 0; background: #233138; border: 1px solid #2a3942; border-radius: 12px; padding: 6px; min-width: 180px; display: none; box-shadow: 0 4px 16px rgba(0,0,0,.4); z-index: 20; }
   .attachmenu.open { display: block; }
@@ -167,7 +165,7 @@
     .sidebar.closed { width: 48px; }
     #msgs { height: calc(100dvh - 330px); min-height: 340px; }
     .namebar input, .composer textarea { font-size: 16px; }
-    .composer button.send { width: 48px; height: 48px; padding: 0; }
+    .composer button.send, .attachbtn { width: 48px; height: 48px; padding: 0; }
     .msg .bubble { max-width: 90%; }
     .msg .avatar { width: 32px; height: 32px; font-size: 14px; }
   }
@@ -243,7 +241,7 @@
               <button type="button" data-kind="doc">📄 Dokumen</button>
             </div>
           </div>
-          <textarea id="teks" rows="2" maxlength="1000" placeholder="Tulis pesan..."></textarea>
+          <textarea id="teks" rows="1" maxlength="1000" placeholder="Tulis pesan..."></textarea>
           <button class="send" id="kirim" title="Kirim" aria-label="Kirim"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg></button>
         </div>
         <input id="file" type="file" hidden>
@@ -1002,6 +1000,7 @@
     function selesai() {
       kirimBtn.disabled = false;
       teksEl.value = '';
+      teksEl.style.height = '';
       fileEl.value = '';
       filechip.classList.remove('show');
       clearReply();
@@ -1048,6 +1047,12 @@
 
   teksEl.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); kirimBtn.click(); }
+  });
+
+  // Input tumbuh otomatis saat mengetik (maks. ~5 baris), seperti WhatsApp.
+  teksEl.addEventListener('input', function () {
+    teksEl.style.height = 'auto';
+    teksEl.style.height = Math.min(teksEl.scrollHeight, 120) + 'px';
   });
 
   document.addEventListener('visibilitychange', function () {

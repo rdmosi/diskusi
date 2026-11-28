@@ -12,6 +12,11 @@
   header p { font-size: 13px; opacity: .8; margin-top: 2px; }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 12px; }
   .namebar { display: flex; gap: 8px; margin-bottom: 12px; }
+  .lockbar { display: none; gap: 8px; align-items: center; flex-wrap: wrap; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; font-size: 13px; color: #92400e; }
+  .lockbar.ok { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+  .lockbar button { border: 1px solid #d1d5db; background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
+  .lockbar .devlist { width: 100%; font-size: 12px; color: #6b7280; }
+  .lockbar .devlist button { padding: 1px 8px; font-size: 12px; margin-left: 4px; }
   .namebar input { flex: 1; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 15px; }
   .rooms { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
   .aturan { background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; }
@@ -49,31 +54,35 @@
   .userrow .addbtn.remove:hover { border-color: #dc2626; }
   .sideHint { font-size: 12px; color: #9ca3af; margin-top: 6px; line-height: 1.4; }
   .onempty { color: #9ca3af; font-size: 13px; padding: 6px 2px; }
-  #msgs { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; min-height: 320px; max-height: 60vh; overflow-y: auto; padding: 12px; }
-  .msg { padding: 8px 4px; border-bottom: 1px solid #f3f4f6; }
-  .msg:last-child { border-bottom: none; }
+  #msgs { background: #0b141a; border: 1px solid #222d34; border-radius: 12px; min-height: 320px; max-height: 60vh; overflow-y: auto; padding: 12px; }
+  .msg { display: flex; gap: 8px; padding: 6px 2px; align-items: flex-start; }
+  .msg.saya { justify-content: flex-end; }
   .msg.pending { opacity: .55; }
-  .msg .meta { font-size: 12px; color: #6b7280; margin-bottom: 2px; }
-  .msg .meta b { color: #111827; font-size: 14px; }
-  .msg .text { font-size: 15px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .msg .avatar { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 15px; margin-top: 2px; }
+  .msg .bubble { flex: 1; min-width: 0; max-width: 85%; background: #202c33; border-radius: 10px; padding: 8px 10px; }
+  .msg.saya .bubble { background: #005c4b; flex: 0 1 auto; }
+  .msg .meta { font-size: 12px; color: #8696a0; margin-bottom: 2px; }
+  .msg .meta b { color: #e9edef; font-size: 14px; }
+  .msg .text { font-size: 15px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: #e9edef; }
   .msg img { max-width: 100%; border-radius: 10px; margin-top: 6px; }
   .msg video { max-width: 100%; border-radius: 10px; margin-top: 6px; }
-  .msg a.filelink { display: inline-block; margin-top: 6px; color: #2563eb; font-size: 14px; }
-  .quote { border-left: 3px solid #d1d5db; background: #f9fafb; border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; font-size: 13px; color: #4b5563; }
+  .msg a.filelink { display: inline-block; margin-top: 6px; color: #53bdeb; font-size: 14px; }
+  .quote { border-left: 3px solid #53bdeb; background: rgba(255,255,255,.06); border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; font-size: 13px; color: #d1d7db; }
   .quote b { display: block; font-size: 12px; margin-bottom: 1px; }
   .quote span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .msg .replybtn { background: none; border: none; color: #9ca3af; font-size: 12px; cursor: pointer; padding: 2px 0 0; }
-  .msg .replybtn:hover { color: #111827; }
-  .replybar { display: none; background: #f9fafb; border: 1px solid #e5e7eb; border-left: 3px solid #1f2937; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 13px; color: #4b5563; }
+  .msg .replybtn { background: none; border: none; color: #8696a0; font-size: 12px; cursor: pointer; padding: 2px 0 0; }
+  .msg .replybtn:hover { color: #e9edef; }
+  .replybar { display: none; background: #202c33; border: 1px solid #222d34; border-left: 3px solid #00a884; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 13px; color: #d1d7db; }
   .replybar.show { display: flex; gap: 8px; align-items: center; }
   .replybar .rb-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .replybar .rb-x { background: none; border: none; cursor: pointer; color: #6b7280; font-size: 14px; flex-shrink: 0; }
-  .empty { color: #9ca3af; text-align: center; padding: 40px 0; font-size: 14px; }
-  .composer { margin-top: 12px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px; }
-  .composer textarea { width: 100%; border: 1px solid #d1d5db; border-radius: 10px; padding: 10px 12px; font-size: 15px; font-family: inherit; resize: vertical; min-height: 44px; }
+  .replybar .rb-x { background: none; border: none; cursor: pointer; color: #8696a0; font-size: 14px; flex-shrink: 0; }
+  .empty { color: #8696a0; text-align: center; padding: 40px 0; font-size: 14px; }
+  .composer { margin-top: 12px; background: #111b21; border: 1px solid #222d34; border-radius: 12px; padding: 10px; }
+  .composer textarea { width: 100%; border: 1px solid #2a3942; background: #2a3942; color: #e9edef; border-radius: 10px; padding: 10px 12px; font-size: 15px; font-family: inherit; resize: vertical; min-height: 44px; }
+  .composer textarea::placeholder { color: #8696a0; }
   .composer .row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
-  .composer .filelabel { font-size: 14px; color: #4b5563; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
-  .composer button.send { margin-left: auto; background: #1f2937; color: #fff; border: none; border-radius: 10px; padding: 10px 20px; font-size: 15px; cursor: pointer; }
+  .composer .filelabel { font-size: 14px; color: #8696a0; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
+  .composer button.send { margin-left: auto; background: #00a884; color: #fff; border: none; border-radius: 10px; padding: 10px 20px; font-size: 15px; cursor: pointer; }
   .composer button.send:disabled { opacity: .5; cursor: wait; }
   #err { color: #dc2626; font-size: 13px; margin-top: 8px; min-height: 16px; }
   footer { text-align: center; color: #9ca3af; font-size: 12px; padding: 16px; }
@@ -95,6 +104,7 @@
   <div class="namebar">
     <input id="nama" type="text" maxlength="30" placeholder="Nama kamu..." autocomplete="off">
   </div>
+  <div class="lockbar" id="lockbar" style="display:none"></div>
   <details class="aturan" open>
     <summary>📜 Aturan Room</summary>
     <ol>
@@ -172,8 +182,69 @@
   namaInput.addEventListener('change', function () {
     localStorage.setItem('rd_nama', namaInput.value.trim());
     muatRuang(); muatUsers(); muatPesan(true);
-    heartbeat();
+    heartbeat(); muatPerangkat();
   });
+
+  // Bar kunci perangkat (hanya tampil kalau nama = Andi): daftarkan HP/laptop
+  // supaya username Andi hanya bisa dipakai dari perangkat itu untuk mengatur room.
+  var lockbarEl = document.getElementById('lockbar');
+  function muatPerangkat() {
+    var saya = namaInput.value.trim().toLowerCase();
+    if (saya !== 'andi') { lockbarEl.style.display = 'none'; lockbarEl.innerHTML = ''; return; }
+    lockbarEl.style.display = 'flex';
+    lockbarEl.className = 'lockbar';
+    lockbarEl.innerHTML = '<span>Memeriksa perangkat...</span>';
+    api('perangkatSaya', { vid: vid }).then(function (r) {
+      var html = '';
+      if (r.terdaftar) {
+        lockbarEl.classList.add('ok');
+        html = '<span>🔒 Perangkat ini terdaftar' + (r.label ? ' sebagai <b>' + esc(r.label) + '</b>' : '') + ' &middot; ' + r.jumlah + '/' + r.maks + ' perangkat</span>';
+      } else {
+        html = '<span>🔒 Perangkat ini <b>belum terdaftar</b> — nama Andi hanya bisa dipakai dari HP/laptop yang terdaftar (' + r.jumlah + '/' + r.maks + ').</span>' +
+          '<button type="button" id="lockDaftar">Daftarkan perangkat ini</button>';
+      }
+      if (r.daftar && r.daftar.length) {
+        html += '<div class="devlist">Perangkat terdaftar: ' + r.daftar.map(function (d) {
+          return esc(d.label) + ' (' + esc(d.vidSingkat) + ')' + (d.saya ? ' — perangkat ini' : ' <button type="button" data-hapus="' + d.index + '">✕ hapus</button>');
+        }).join(' &middot; ') + '</div>';
+      }
+      lockbarEl.innerHTML = html;
+      var btn = document.getElementById('lockDaftar');
+      if (btn) btn.onclick = function () {
+        var label = prompt('Nama perangkat ini (mis. HP / Laptop):', 'HP');
+        if (label === null) return;
+        api('daftarkanPerangkat', { vid: vid, nama: 'Andi', label: (label || '').trim() }, 'POST')
+          .then(function () { muatPerangkat(); })
+          .catch(function () {
+            // Respons POST Google sering 411 padahal tulisannya berhasil — verifikasi lewat GET.
+            setTimeout(function () {
+              api('perangkatSaya', { vid: vid }).then(function (r2) {
+                if (r2.terdaftar) muatPerangkat();
+                else tampilErr('Gagal mendaftarkan perangkat. Coba lagi.');
+              }).catch(function () { tampilErr('Gagal mendaftarkan perangkat. Coba lagi.'); });
+            }, 1500);
+          });
+      };
+      lockbarEl.querySelectorAll('[data-hapus]').forEach(function (b) {
+        b.onclick = function () {
+          if (!confirm('Hapus perangkat ini dari daftar? Perangkat itu tidak bisa lagi memakai nama Andi.')) return;
+          var jumlahAwal = r.jumlah;
+          api('hapusPerangkat', { index: b.getAttribute('data-hapus'), vid: vid }, 'POST')
+            .then(function () { muatPerangkat(); })
+            .catch(function () {
+              setTimeout(function () {
+                api('perangkatSaya', { vid: vid }).then(function (r2) {
+                  if (r2.jumlah < jumlahAwal) muatPerangkat();
+                  else tampilErr('Gagal menghapus perangkat. Coba lagi.');
+                }).catch(function () { tampilErr('Gagal menghapus perangkat. Coba lagi.'); });
+              }, 1500);
+            });
+        };
+      });
+    }).catch(function () {
+      lockbarEl.innerHTML = '<span>Tidak bisa memeriksa perangkat. Coba refresh halaman.</span>';
+    });
+  }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -300,7 +371,7 @@
           baru = baru.trim();
           if (!baru || baru === r.name) return;
           function selesaiRename() { muatRuang(); }
-          api('renameRoom', { room: r.id, nama: baru, oleh: namaInput.value.trim() }, 'POST')
+          api('renameRoom', { room: r.id, nama: baru, oleh: namaInput.value.trim(), vid: vid }, 'POST')
             .then(selesaiRename)
             .catch(function () {
               // Respons POST Google sering 411 padahal tulisannya berhasil — verifikasi lewat GET.
@@ -326,7 +397,7 @@
             if (roomAktif === r.id) { roomAktif = 'umum'; lastList = []; lastRenderKey = ''; }
             muatRuang(); muatPesan(true); muatUsers();
           }
-          api('deleteRoom', { room: r.id, nama: namaInput.value.trim() }, 'POST')
+          api('deleteRoom', { room: r.id, nama: namaInput.value.trim(), vid: vid }, 'POST')
             .then(selesaiHapus)
             .catch(function () {
               // Respons POST Google sering 411 padahal hapus berhasil — verifikasi lewat GET.
@@ -354,7 +425,7 @@
         if (!nama) return;
         var terkunci = confirm('Room "' + nama + '" dibuat TERKUNCI (🔒)?\n\nOK = Terkunci — hanya anggota yang bisa lihat\nBatal = Publik (🌐) — semua orang bisa lihat');
         statusEl.textContent = 'Membuat ruang "' + nama + '"...';
-        api('createRoom', { nama: nama, oleh: namaInput.value.trim(), privat: terkunci ? 'ya' : 'tidak' }, 'POST')
+        api('createRoom', { nama: nama, oleh: namaInput.value.trim(), privat: terkunci ? 'ya' : 'tidak', vid: vid }, 'POST')
           .then(function (r) {
             roomAktif = r.id; muatRuang();
             lastList = []; lastRenderKey = '';
@@ -422,11 +493,11 @@
         }
         if (aksi === 'hapus') {
           if (!confirm('Keluarkan "' + nm + '" dari room ini?')) { b.disabled = false; return; }
-          api('removeMember', { room: roomAktif, nama: nm, oleh: namaInput.value.trim() }, 'POST')
+          api('removeMember', { room: roomAktif, nama: nm, oleh: namaInput.value.trim(), vid: vid }, 'POST')
             .then(function () { muatUsers(); })
             .catch(function () { cekUlang(false, 'Gagal mengeluarkan user.'); });
         } else {
-          api('addMember', { room: roomAktif, nama: nm, oleh: namaInput.value.trim() }, 'POST')
+          api('addMember', { room: roomAktif, nama: nm, oleh: namaInput.value.trim(), vid: vid }, 'POST')
             .then(function () { muatUsers(); })
             .catch(function () { cekUlang(true, 'Gagal menambahkan user.'); });
         }
@@ -454,6 +525,18 @@
 
   document.getElementById('replybarX').addEventListener('click', clearReply);
 
+  // Terangkan warna yang terlalu gelap supaya nama tetap kebaca di background chat yang gelap.
+  function terangWarna(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+    if (!m) return '#e9edef';
+    var r = parseInt(m[1].substr(0, 2), 16), g = parseInt(m[1].substr(2, 2), 16), b = parseInt(m[1].substr(4, 2), 16);
+    var lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    if (lum >= 0.35) return hex;
+    function campur(v) { return Math.round(v + (255 - v) * 0.62); }
+    function hx(v) { var s = v.toString(16); return s.length < 2 ? '0' + s : s; }
+    return '#' + hx(campur(r)) + hx(campur(g)) + hx(campur(b));
+  }
+
   function renderPesan(list) {
     listTerkirim = list;
     if (!list.length) {
@@ -464,12 +547,18 @@
     var warnaUser = {};
     list.forEach(function (m) { if (m.nama && m.warna) warnaUser[m.nama] = m.warna; });
     var html = '';
+    var namaSaya = namaInput.value.trim().toLowerCase();
     list.forEach(function (m, idx) {
-      html += '<div class="msg' + (m.pending ? ' pending' : '') + '"><div class="meta"><b style="color:' + esc(m.warna || '#111827') + '">' + esc(m.nama) + '</b> &middot; ' +
+      var saya = !!m.pending || (namaSaya !== '' && (m.nama || '').trim().toLowerCase() === namaSaya);
+      var warna = m.warna || '#6b7280';
+      var huruf = ((m.nama || 'T').trim().charAt(0) || 'T').toUpperCase();
+      html += '<div class="msg' + (m.pending ? ' pending' : '') + (saya ? ' saya' : '') + '">';
+      if (!saya) html += '<div class="avatar" style="background:' + esc(warna) + '">' + esc(huruf) + '</div>';
+      html += '<div class="bubble"><div class="meta"><b style="color:' + esc(terangWarna(warna)) + '">' + esc(m.nama) + '</b> &middot; ' +
         (m.pending ? 'Mengirim...' : esc(formatWaktu(m.waktu))) + '</div>';
       if (m.balas) {
         var isiKutip = m.balas.teks ? esc(potong(m.balas.teks, 120)) : (m.balas.fileNama ? '📎 ' + esc(m.balas.fileNama) : '');
-        html += '<div class="quote"><b style="color:' + esc(warnaUser[m.balas.nama] || '#111827') + '">' + esc(m.balas.nama || '') + '</b><span>' + isiKutip + '</span></div>';
+        html += '<div class="quote"><b style="color:' + esc(terangWarna(warnaUser[m.balas.nama] || '#8696a0')) + '">' + esc(m.balas.nama || '') + '</b><span>' + isiKutip + '</span></div>';
       }
       if (m.teks) html += '<div class="text">' + esc(m.teks) + '</div>';
       if (m.fileLink) {
@@ -483,7 +572,7 @@
         }
       }
       if (!m.pending) html += '<button class="replybtn" data-i="' + idx + '" type="button">↩ Balas</button>';
-      html += '</div>';
+      html += '</div></div>';
     });
     var dekatBawah = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 120;
     msgsEl.innerHTML = html;
@@ -617,6 +706,7 @@
   muatUsers();
   heartbeat();
   muatOnline();
+  muatPerangkat();
   setInterval(function () { muatPesan(false); }, 3000);
   setInterval(function () { heartbeat(); muatOnline(); muatUsers(); }, 20000);
 </script>

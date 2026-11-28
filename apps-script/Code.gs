@@ -86,7 +86,7 @@ function route_(action, d) {
   switch (String(action)) {
     case 'ping': return apiPing();
     case 'getRooms': return apiGetRooms(d.nama || d.name);
-    case 'createRoom': return apiCreateRoom(d.nama || d.name, d.oleh || d.creator, d.privat);
+    case 'createRoom': return apiCreateRoom(d.nama || d.name, d.oleh || d.creator, d.privat, d.vid);
     case 'getMessages': return apiGetMessages(d.room || d.roomId || 'umum', d.nama || d.name);
     case 'sendMessage': return apiSendMessage(d.room || d.roomId, d.nama || d.name, d.teks || d.text, d.balas);
     case 'uploadFile': return apiUploadFile(d);
@@ -94,10 +94,13 @@ function route_(action, d) {
     case 'getOnline': return apiGetOnline();
     case 'getColors': return apiGetColors();
     case 'getUsers': return apiGetUsers(d.room || d.roomId || '');
-    case 'addMember': return apiAddMember(d.room || d.roomId, d.nama || d.name, d.oleh || d.creator);
-    case 'removeMember': return apiRemoveMember(d.room || d.roomId, d.nama || d.name, d.oleh || d.creator);
-    case 'deleteRoom': return apiDeleteRoom(d.room || d.roomId, d.nama || d.name);
-    case 'renameRoom': return apiRenameRoom(d.room || d.roomId, d.nama || d.name, d.oleh || d.creator);
+    case 'addMember': return apiAddMember(d.room || d.roomId, d.nama || d.name, d.oleh || d.creator, d.vid);
+    case 'removeMember': return apiRemoveMember(d.room || d.roomId, d.nama || d.name, d.oleh || d.creator, d.vid);
+    case 'deleteRoom': return apiDeleteRoom(d.room || d.roomId, d.nama || d.name, d.vid);
+    case 'renameRoom': return apiRenameRoom(d.room || d.roomId, d.nama || d.name, d.oleh || d.creator, d.vid);
+    case 'daftarkanPerangkat': return apiDaftarkanPerangkat(d.vid, d.nama || d.name, d.label);
+    case 'hapusPerangkat': return apiHapusPerangkat(d.index, d.vid);
+    case 'perangkatSaya': return apiPerangkatSaya(d.vid);
     default: throw new Error('Aksi tidak dikenal: ' + action);
   }
 }
@@ -150,6 +153,13 @@ function setup_() {
   if (!anggota) {
     anggota = ss.insertSheet('Anggota');
     anggota.appendRow(['Room', 'Nama']);
+  }
+  // Tab Perangkat: perangkat terpercaya untuk username Andi (VID, Nama, Label, Terakhir).
+  // Hanya perangkat yang terdaftar di sini yang boleh memakai nama Andi untuk mengatur room.
+  var perangkat = ss.getSheetByName('Perangkat');
+  if (!perangkat) {
+    perangkat = ss.insertSheet('Perangkat');
+    perangkat.appendRow(['VID', 'Nama', 'Label', 'Terakhir']);
   }
   // Hapus Sheet1 bawaan kalau masih ada dan kosong
   var sheet1 = ss.getSheetByName('Sheet1');
@@ -409,12 +419,101 @@ function apiGetOnline() {
   return out;
 }
 
-function apiCreateRoom(nama, oleh, privat) {
+function sheetPerangkat_() {
+  setup_();
+  return SpreadsheetApp.openById(SHEET_ID).getSheetByName('Perangkat');
+}
+
+// Daftar perangkat terdaftar untuk satu nama: [{vid, label, terakhir}].
+function perangkatList_(nama) {
+  var key = String(nama || '').toLowerCase();
+  var sh = sheetPerangkat_();
+  var last = sh.getLastRow();
+  var out = [];
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, 4).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][1] || '').toLowerCase() === key) {
+        out.push({ baris: i + 2, vid: String(rows[i][0] || ''), label: String(rows[i][2] || ''), terakhir: rows[i][3] ? String(rows[i][3]) : '' });
+      }
+    }
+  }
+  return out;
+}
+
+// Apakah VID ini terdaftar untuk nama tersebut?
+function perangkatTerdaftar_(vid, nama) {
+  vid = String(vid || '');
+  if (!vid) return false;
+  var list = perangkatList_(nama);
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].vid === vid) return true;
+  }
+  return false;
+}
+
+// Wajib perangkat terdaftar — hanya berlaku untuk Andi: semua aksi mengatur room
+// (buat/hapus/ubah nama room, tambah/keluarkan anggota) harus dari HP/laptop Andi
+// yang sudah didaftarkan. Nama lain tidak dikunci perangkat.
+function wajibPerangkat_(vid, oleh) {
+  if (String(oleh || '').toLowerCase() !== 'andi') return;
+  if (!perangkatTerdaftar_(vid, 'andi')) throw new Error('Perangkat ini belum terdaftar untuk Andi. Buka situs dari HP atau laptop Andi, lalu daftarkan perangkatnya.');
+}
+
+// Daftarkan perangkat ini untuk Andi (maks 2 perangkat: HP + laptop).
+function apiDaftarkanPerangkat(vid, nama, label) {
+  vid = clean_(vid, 40);
+  nama = clean_(nama, 30);
+  label = clean_(label, 20);
+  if (!vid) throw new Error('ID perangkat tidak ditemukan.');
+  if (nama.toLowerCase() !== 'andi') throw new Error('Hanya username Andi yang dikunci perangkat.');
+  var sh = sheetPerangkat_();
+  var list = perangkatList_('andi');
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].vid === vid) {
+      sh.getRange(list[i].baris, 3, 1, 2).setValues([[label || list[i].label, new Date()]]);
+      return { ok: true, sudah: true };
+    }
+  }
+  if (list.length >= 2) throw new Error('Sudah 2 perangkat terdaftar untuk Andi. Hapus salah satu dulu kalau mau ganti perangkat.');
+  sh.appendRow([vid, 'Andi', label || '', new Date()]);
+  return { ok: true };
+}
+
+// Hapus satu perangkat Andi berdasarkan urutannya di daftar (0 = pertama).
+// Pemanggil harus dari perangkat Andi yang masih terdaftar.
+function apiHapusPerangkat(index, vidPemanggil) {
+  var list = perangkatList_('andi');
+  if (!perangkatTerdaftar_(vidPemanggil, 'andi')) throw new Error('Perangkat ini belum terdaftar untuk Andi.');
+  var idx = parseInt(index, 10);
+  if (isNaN(idx) || idx < 0 || idx >= list.length) throw new Error('Perangkat tidak ditemukan.');
+  sheetPerangkat_().deleteRow(list[idx].baris);
+  return { ok: true };
+}
+
+// Status perangkat pemanggil: sudah terdaftar atau belum, labelnya, jumlah terdaftar,
+// dan daftar (VID disamarkan — hanya 4 karakter awal — supaya tidak bisa ditiru).
+function apiPerangkatSaya(vid) {
+  vid = String(vid || '');
+  var list = perangkatList_('andi');
+  var daftar = [];
+  var terdaftar = false;
+  var labelSaya = '';
+  for (var i = 0; i < list.length; i++) {
+    var saya = (list[i].vid === vid);
+    if (saya) { terdaftar = true; labelSaya = list[i].label; }
+    daftar.push({ index: i, label: list[i].label || '(tanpa label)', terakhir: list[i].terakhir, saya: saya, vidSingkat: list[i].vid.slice(0, 4) + '…' });
+  }
+  return { terdaftar: terdaftar, label: labelSaya, jumlah: list.length, maks: 2, daftar: daftar };
+}
+
+function apiCreateRoom(nama, oleh, privat, vid) {
   nama = clean_(nama, 40);
   if (!nama) throw new Error('Nama ruang wajib diisi.');
   oleh = clean_(oleh, 30) || 'Tamu';
   // Hanya Andi yang boleh membuat room (terkunci maupun publik).
   if (oleh.toLowerCase() !== 'andi') throw new Error('Hanya Andi yang boleh membuat room.');
+  wajibPerangkat_(vid, oleh);
   // Pilihan jenis room: 'ya' = terkunci (🔒, hanya anggota), selain itu publik (🌐, semua bisa lihat).
   var p = String(privat === undefined || privat === null ? 'ya' : privat).toLowerCase();
   var terkunci = (p !== 'tidak' && p !== 'false' && p !== 'publik' && p !== 'public' && p !== '0');
@@ -430,11 +529,12 @@ function apiCreateRoom(nama, oleh, privat) {
 }
 
 // Keluarkan user dari room privat. Hanya Andi. Andi/Koda tidak bisa dikeluarkan.
-function apiRemoveMember(roomId, nama, oleh) {
+function apiRemoveMember(roomId, nama, oleh, vid) {
   roomId = clean_(roomId, 40);
   nama = clean_(nama, 30);
   oleh = clean_(oleh, 30);
   if (oleh.toLowerCase() !== 'andi') throw new Error('Hanya Andi yang boleh mengatur anggota room.');
+  wajibPerangkat_(vid, oleh);
   if (!roomId || !nama) throw new Error('Room dan nama wajib diisi.');
   var key = nama.toLowerCase();
   if (key === 'andi' || key === 'koda') throw new Error('Andi dan Koda tidak bisa dikeluarkan dari room.');
@@ -459,12 +559,13 @@ function apiRemoveMember(roomId, nama, oleh) {
 }
 
 // Ubah nama room. Hanya Andi. Room Umum tidak bisa diubah namanya.
-function apiRenameRoom(roomId, namaBaru, oleh) {
+function apiRenameRoom(roomId, namaBaru, oleh, vid) {
   roomId = clean_(roomId, 40);
   namaBaru = clean_(namaBaru, 40);
   oleh = clean_(oleh, 30);
   var key = oleh.toLowerCase();
   if (key !== 'andi') throw new Error('Hanya Andi yang boleh mengubah nama room.');
+  wajibPerangkat_(vid, oleh);
   if (roomId === 'umum') throw new Error('Room Umum tidak bisa diubah namanya.');
   if (!namaBaru) throw new Error('Nama room baru wajib diisi.');
   var sh = sheetRuang_();
@@ -489,11 +590,12 @@ function apiRenameRoom(roomId, namaBaru, oleh) {
 
 // Hapus room beserta anggotanya dan semua pesannya. Hanya Andi.
 // Room Umum tidak bisa dihapus.
-function apiDeleteRoom(roomId, nama) {
+function apiDeleteRoom(roomId, nama, vid) {
   roomId = clean_(roomId, 40);
   nama = clean_(nama, 30);
   var key = nama.toLowerCase();
   if (key !== 'andi') throw new Error('Hanya Andi yang boleh menghapus room.');
+  wajibPerangkat_(vid, nama);
   if (roomId === 'umum') throw new Error('Room Umum tidak bisa dihapus.');
   var info = ruangInfo_(roomId);
   if (!info.ada) throw new Error('Ruang tidak ditemukan.');
@@ -579,11 +681,12 @@ function apiGetUsers(roomId) {
 }
 
 // Tambahkan user ke room privat. Hanya Andi. Kalau sudah anggota, tidak dobel.
-function apiAddMember(roomId, nama, oleh) {
+function apiAddMember(roomId, nama, oleh, vid) {
   roomId = clean_(roomId, 40);
   nama = clean_(nama, 30);
   oleh = clean_(oleh, 30);
   if (oleh.toLowerCase() !== 'andi') throw new Error('Hanya Andi yang boleh mengatur anggota room.');
+  wajibPerangkat_(vid, oleh);
   if (!roomId || !nama) throw new Error('Room dan nama wajib diisi.');
   var info = ruangInfo_(roomId);
   if (!info.ada) throw new Error('Ruang tidak ditemukan.');

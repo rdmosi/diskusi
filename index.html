@@ -40,6 +40,8 @@
   .roomheader { display: flex; gap: 10px; align-items: center; background: #202c33; border: 1px solid #222d34; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; }
   .rh-avatar { width: 40px; height: 40px; border-radius: 50%; background: #00a884; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0; }
   .rh-avatar.emoji { background: transparent; font-size: 30px; }
+  .rh-avatar.bisa-klik { cursor: pointer; }
+  .rh-avatar.bisa-klik:hover { box-shadow: 0 0 0 2px rgba(0, 168, 132, .55); }
   .rh-iconbtn { margin-left: auto; background: transparent; border: 1px solid #374045; color: #e9edef; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 16px; flex-shrink: 0; }
   .rh-iconbtn:hover { background: #2a3942; }
   .iconpicker { display: none; gap: 6px; flex-wrap: wrap; background: #202c33; border: 1px solid #222d34; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; align-items: center; }
@@ -226,7 +228,6 @@
           <div class="rh-name" id="rhName">Umum</div>
           <div class="rh-members" id="rhMembers"></div>
         </div>
-        <button class="rh-iconbtn" id="rhIconBtn" type="button" title="Ubah ikon grup" style="display:none">🎨</button>
       </div>
       <div class="iconpicker" id="iconPicker"></div>
       <div id="msgs"><div class="empty">Memuat pesan...</div></div>
@@ -640,10 +641,12 @@
       document.getElementById('rhMembers').textContent = aktif.privat
         ? ('Anggota: ' + ((aktif.anggota || []).join(', ') || '—'))
         : 'Room publik — semua orang bisa lihat dan ikut ngobrol.';
-      // Tombol ubah ikon grup (hanya Andi) + picker preset ikon.
-      var iconBtn = document.getElementById('rhIconBtn');
-      iconBtn.style.display = (saya === 'andi') ? '' : 'none';
-      iconBtn.onclick = function () {
+      // Ikon grup diklik langsung untuk ganti (hanya Andi) + picker preset ikon.
+      var avatarEl = document.getElementById('rhAvatar');
+      var bisaIkon = (saya === 'andi');
+      avatarEl.classList.toggle('bisa-klik', bisaIkon);
+      avatarEl.title = bisaIkon ? 'Klik untuk ganti ikon grup' : '';
+      avatarEl.onclick = bisaIkon ? function () {
         var pk = document.getElementById('iconPicker');
         if (pk.classList.contains('open')) { pk.classList.remove('open'); pk.innerHTML = ''; return; }
         pk.innerHTML = '<span class="ip-label">Ikon grup:</span>';
@@ -663,7 +666,7 @@
         rst.onclick = function () { pilihIkon(''); };
         pk.appendChild(rst);
         pk.classList.add('open');
-      };
+      } : null;
     }
     renderGroupMembers();
     // Tombol buat room baru (hanya Andi) — pilih terkunci (🔒) atau publik (🌐).

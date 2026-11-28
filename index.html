@@ -1112,6 +1112,11 @@
     if (e.key === 'Enter') { e.preventDefault(); document.getElementById('masukBtn').click(); }
   });
 
+  // Enter di kolom nama langsung Minta kode (tidak perlu klik tombol).
+  document.getElementById('lockNama').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('mintaKodeBtn').click(); }
+  });
+
   // Cek sesi tersimpan: kalau masih valid langsung masuk, kalau tidak tampilkan kunci.
   if (sesiNama && sesiToken) {
     api('checkSession', { nama: sesiNama, token: sesiToken }).then(function (r) {

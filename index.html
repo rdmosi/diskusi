@@ -174,16 +174,13 @@
 <body>
 <header>
   <h1>Ruang Diskusi</h1>
-  <p>Diskusi via teks, kirim foto, video, dan dokumen. Nama yang sudah terdaftar di grup langsung masuk — nama baru masuk dengan kode dari Koda.</p>
+  <p>Diskusi via teks, kirim foto, video, dan dokumen. Masuk dengan password.</p>
 </header>
 <div id="lockscreen" class="hidden">
   <div class="lockcard">
     <h2>🔒 Ruang Diskusi</h2>
-    <p>Website ini terkunci. Isi namamu, lalu tekan Minta kode — kalau namamu sudah terdaftar di grup, kamu langsung masuk. Kalau belum, minta kodenya ke Andi lalu tempel di sini.</p>
-    <input id="lockNama" type="text" maxlength="30" placeholder="Nama kamu..." autocomplete="off">
-    <button id="mintaKodeBtn" type="button">Minta kode</button>
-    <div class="lockinfo" id="lockInfo"></div>
-    <input id="lockKode" type="text" maxlength="6" placeholder="Tempel kode 6 angka" autocomplete="off" inputmode="numeric">
+    <p>Website ini terkunci. Masukkan password untuk masuk.</p>
+    <input id="lockPassword" type="password" placeholder="Password..." autocomplete="off">
     <button id="masukBtn" type="button">Masuk</button>
     <div class="lockerr" id="lockErr"></div>
   </div>
@@ -381,14 +378,17 @@
 
   // ---------- Kunci masuk (kode via Koda) ----------
   // Sesi tersimpan di browser (nama + token). Token didapat dari verifyCode
-  // setelah kode 6 angka ditempel; semua panggilan api() membawanya otomatis.
+  // setelah password ditempel; semua panggilan api() membawanya otomatis.
+  // Sesi password (password:true) tidak terikat nama — nama dipilih di dalam.
   var sesiNama = '';
   var sesiToken = '';
+  var sesiPassword = false;
   try {
     var sesiTersimpan = JSON.parse(localStorage.getItem('rd_sesi') || 'null');
-    if (sesiTersimpan && sesiTersimpan.nama && sesiTersimpan.token) {
-      sesiNama = sesiTersimpan.nama;
+    if (sesiTersimpan && sesiTersimpan.token) {
+      sesiNama = sesiTersimpan.nama || '';
       sesiToken = sesiTersimpan.token;
+      sesiPassword = !!sesiTersimpan.password;
     }
   } catch (e) {}
 
@@ -400,6 +400,8 @@
     // panggilan ini tidak menyebut nama (getOnline/getUsers/perangkatSaya/
     // hapusPerangkat), isi otomatis dari namebar.
     if (!data.nama && !data.oleh && namaInput && namaInput.value) data.nama = namaInput.value.trim();
+    // Penjaga nama Andi (sesi password): tiap panggilan membawa ID perangkat.
+    if (vid) data.vid = data.vid || vid;
     var p;
     if (method === 'POST') {
       var body = { action: action };
@@ -1067,13 +1069,20 @@
   function tampilkanLock() { document.getElementById('lockscreen').classList.remove('hidden'); }
   function sembunyikanLock() { document.getElementById('lockscreen').classList.add('hidden'); }
 
-  // Masuk ke aplikasi: kunci ditutup, nama diambil dari sesi (tidak bisa diganti
-  // di namebar), lalu semua muatan awal jalan.
+  // Masuk ke aplikasi: kunci ditutup, lalu semua muatan awal jalan.
+  // Sesi kode: nama dari sesi, namebar dikunci. Sesi password: nama dipilih
+  // sendiri di dalam, namebar tetap bisa diubah.
   function mulaiAplikasi() {
     sembunyikanLock();
-    namaInput.value = sesiNama;
-    namaInput.disabled = true;
-    namaInput.title = 'Nama dari kode masuk';
+    if (sesiPassword) {
+      namaInput.value = sesiNama || localStorage.getItem('rd_nama') || '';
+      namaInput.disabled = false;
+      namaInput.title = 'Nama kamu di room';
+    } else {
+      namaInput.value = sesiNama;
+      namaInput.disabled = true;
+      namaInput.title = 'Nama dari kode masuk';
+    }
     muatRuang();
     muatPesan(true);
     muatUsers();
@@ -1084,51 +1093,30 @@
     setInterval(function () { heartbeat(); muatOnline(); muatUsers(); }, 20000);
   }
 
-  document.getElementById('mintaKodeBtn').addEventListener('click', function () {
-    var nm = document.getElementById('lockNama').value.trim();
-    var errEl = document.getElementById('lockErr');
-    var infoEl = document.getElementById('lockInfo');
-    errEl.textContent = '';
-    if (!nm) { errEl.textContent = 'Isi nama dulu ya.'; return; }
-    infoEl.textContent = 'Meminta kode...';
-    api('requestCode', { nama: nm }, 'POST').then(function (r) {
-      // Nama terdaftar langsung masuk tanpa kode — sesinya sudah dibuatkan backend.
-      if (r.langsungMasuk && r.token) {
-        sesiNama = r.nama || nm;
-        sesiToken = r.token;
-        localStorage.setItem('rd_sesi', JSON.stringify({ nama: sesiNama, token: r.token }));
-        mulaiAplikasi();
-        return;
-      }
-      infoEl.textContent = 'Kode sudah dikirim ke Koda. Minta kodenya ke Andi (biasanya sampai dalam 5 menit), lalu tempel di kolom bawah. Berlaku 30 menit.';
-    }).catch(function (e) { infoEl.textContent = ''; errEl.textContent = e.message; });
-  });
-
   document.getElementById('masukBtn').addEventListener('click', function () {
-    var nm = document.getElementById('lockNama').value.trim();
-    var kd = document.getElementById('lockKode').value.trim();
+    var pw = document.getElementById('lockPassword').value;
     var errEl = document.getElementById('lockErr');
     errEl.textContent = '';
-    if (!nm || !kd) { errEl.textContent = 'Isi nama dan kode dulu ya.'; return; }
-    api('verifyCode', { nama: nm, kode: kd }, 'POST').then(function (r) {
-      sesiNama = nm;
+    if (!pw) { errEl.textContent = 'Isi password dulu ya.'; return; }
+    api('verifyPassword', { password: pw }, 'POST').then(function (r) {
       sesiToken = r.token;
-      localStorage.setItem('rd_sesi', JSON.stringify({ nama: nm, token: r.token }));
+      sesiPassword = true;
+      // Nama tampilan: pakai yang tersimpan, kalau belum ada tanya sekali.
+      var nm = (localStorage.getItem('rd_nama') || '').trim();
+      if (!nm) nm = (prompt('Nama kamu di room:', '') || '').trim();
+      sesiNama = nm;
+      if (nm) localStorage.setItem('rd_nama', nm);
+      localStorage.setItem('rd_sesi', JSON.stringify({ nama: nm, token: r.token, password: true }));
       mulaiAplikasi();
     }).catch(function (e) { errEl.textContent = e.message; });
   });
 
-  document.getElementById('lockKode').addEventListener('keydown', function (e) {
+  document.getElementById('lockPassword').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); document.getElementById('masukBtn').click(); }
   });
 
-  // Enter di kolom nama langsung Minta kode (tidak perlu klik tombol).
-  document.getElementById('lockNama').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('mintaKodeBtn').click(); }
-  });
-
   // Cek sesi tersimpan: kalau masih valid langsung masuk, kalau tidak tampilkan kunci.
-  if (sesiNama && sesiToken) {
+  if (sesiToken) {
     api('checkSession', { nama: sesiNama, token: sesiToken }).then(function (r) {
       if (r.ok) mulaiAplikasi(); else tampilkanLock();
     }).catch(function () { tampilkanLock(); });

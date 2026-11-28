@@ -15,6 +15,25 @@ var ALLOWED_EXT = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'webm', 'mov',
 var PALETTE_ = ['#dc2626', '#ea580c', '#b45309', '#15803d',
   '#0f766e', '#1d4ed8', '#be185d', '#92400e'];
 
+// Cache biar API responsif: tiap panggilan tidak perlu baca Sheet berulang-ulang.
+// getMessages di-cache 5 detik (polling situs tiap 3 detik), getRooms 30 detik,
+// getOnline 10 detik, peta warna 5 menit, dan setup Sheet 6 jam.
+var CACHE_TTL_MSG = 5;
+var CACHE_TTL_ROOMS = 30;
+var CACHE_TTL_ONLINE = 10;
+var CACHE_TTL_WARNA = 300;
+var CACHE_TTL_SETUP = 6 * 3600;
+
+function cache_() { return CacheService.getScriptCache(); }
+
+function cachePut_(key, value, ttl) {
+  try { cache_().put(key, value, ttl); } catch (e) { /* nilai terlalu besar: lanjut tanpa cache */ }
+}
+
+function cacheGet_(key) {
+  try { return cache_().get(key); } catch (e) { return null; }
+}
+
 function doGet(e) {
   e = e || {};
   var p = e.parameter || {};
@@ -66,19 +85,24 @@ function route_(action, d) {
   d = d || {};
   switch (String(action)) {
     case 'ping': return apiPing();
-    case 'getRooms': return apiGetRooms();
-    case 'createRoom': return apiCreateRoom(d.nama || d.name);
-    case 'getMessages': return apiGetMessages(d.room || d.roomId || 'umum');
+    case 'getRooms': return apiGetRooms(d.nama || d.name);
+    case 'createRoom': return apiCreateRoom(d.nama || d.name, d.oleh || d.creator);
+    case 'getMessages': return apiGetMessages(d.room || d.roomId || 'umum', d.nama || d.name);
     case 'sendMessage': return apiSendMessage(d.room || d.roomId, d.nama || d.name, d.teks || d.text);
     case 'uploadFile': return apiUploadFile(d);
     case 'heartbeat': return apiHeartbeat(d);
     case 'getOnline': return apiGetOnline();
     case 'getColors': return apiGetColors();
+    case 'getUsers': return apiGetUsers(d.room || d.roomId || '');
+    case 'addMember': return apiAddMember(d.room || d.roomId, d.nama || d.name);
     default: throw new Error('Aksi tidak dikenal: ' + action);
   }
 }
 
 function setup_() {
+  // Jalur cepat: kalau setup sudah pernah jalan <6 jam lalu, lewati semua cek
+  // Sheet — ini yang bikin tiap panggilan API lambat sebelumnya.
+  if (cacheGet_('setup_ok')) return;
   var ss = SpreadsheetApp.openById(SHEET_ID);
   // Zona waktu Sheet harus WIB, kalau tidak jam pesan tersimpan +7 jam (string WIB
   // di-parse sebagai UTC) dan tampil di situs sebagai besok pagi.
@@ -96,7 +120,7 @@ function setup_() {
   var ruang = ss.getSheetByName('Ruang');
   if (!ruang) {
     ruang = ss.insertSheet('Ruang');
-    ruang.appendRow(['ID', 'Nama', 'Dibuat']);
+    ruang.appendRow(['ID', 'Nama', 'Dibuat', 'Privat']);
   }
   var ids = ruang.getRange(1, 1, Math.max(ruang.getLastRow(), 1), 1).getValues();
   var adaUmum = false;
@@ -118,11 +142,18 @@ function setup_() {
     warna = ss.insertSheet('Warna');
     warna.appendRow(['Nama', 'Warna']);
   }
+  // Tab Anggota: anggota room privat (Room, Nama). Room Umum terbuka untuk semua.
+  var anggota = ss.getSheetByName('Anggota');
+  if (!anggota) {
+    anggota = ss.insertSheet('Anggota');
+    anggota.appendRow(['Room', 'Nama']);
+  }
   // Hapus Sheet1 bawaan kalau masih ada dan kosong
   var sheet1 = ss.getSheetByName('Sheet1');
   if (sheet1 && sheet1.getLastRow() === 0 && ss.getSheets().length > 3) {
     ss.deleteSheet(sheet1);
   }
+  cachePut_('setup_ok', '1', CACHE_TTL_SETUP);
 }
 
 // Satu kali saja (jalankan dari editor): geser mundur 7 jam semua Waktu yang
@@ -181,14 +212,24 @@ function apiPing() {
   return { ok: true, waktu: stamp_() };
 }
 
-function apiGetRooms() {
+function apiGetRooms(nama) {
+  nama = clean_(nama, 30);
+  var key = 'rooms_' + nama.toLowerCase();
+  var hit = cacheGet_(key);
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
   var sh = sheetRuang_();
   var rows = sh.getDataRange().getValues();
   var out = [];
+  var keyNama = nama.toLowerCase();
+  var admin = (keyNama === 'andi' || keyNama === 'koda');
   for (var i = 1; i < rows.length; i++) {
-    if (rows[i][0]) out.push({ id: String(rows[i][0]), name: String(rows[i][1]) });
+    if (!rows[i][0]) continue;
+    var privat = String(rows[i][3] || '').toLowerCase() === 'ya';
+    if (privat && !admin && !bolehMasuk_(String(rows[i][0]), nama)) continue;
+    out.push({ id: String(rows[i][0]), name: String(rows[i][1]), privat: privat });
   }
-  if (!out.length) out.push({ id: 'umum', name: 'Umum' });
+  if (!out.length) out.push({ id: 'umum', name: 'Umum', privat: false });
+  cachePut_(key, JSON.stringify(out), CACHE_TTL_ROOMS);
   return out;
 }
 
@@ -202,9 +243,70 @@ function sheetWarna_() {
   return SpreadsheetApp.openById(SHEET_ID).getSheetByName('Warna');
 }
 
+function sheetAnggota_() {
+  setup_();
+  return SpreadsheetApp.openById(SHEET_ID).getSheetByName('Anggota');
+}
+
+// Info satu room (di-cache 60 detik): {ada, privat, nama}. Privat = kolom ke-4 'ya'.
+function ruangInfo_(roomId) {
+  var key = 'ruang_' + String(roomId);
+  var hit = cacheGet_(key);
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  var info = { ada: false, privat: false, nama: '' };
+  var sh = sheetRuang_();
+  var last = sh.getLastRow();
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, 4).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][0]) === String(roomId)) {
+        info = { ada: true, privat: String(rows[i][3] || '').toLowerCase() === 'ya', nama: String(rows[i][1]) };
+        break;
+      }
+    }
+  }
+  cachePut_(key, JSON.stringify(info), 60);
+  return info;
+}
+
+// Himpunan nama anggota satu room privat (di-cache 60 detik).
+function anggotaRoom_(roomId) {
+  var key = 'anggota_' + String(roomId);
+  var hit = cacheGet_(key);
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  var set = {};
+  var sh = sheetAnggota_();
+  var last = sh.getLastRow();
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, 2).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][0]) === String(roomId)) set[String(rows[i][1]).toLowerCase()] = true;
+    }
+  }
+  cachePut_(key, JSON.stringify(set), 60);
+  return set;
+}
+
+// Boleh masuk room? Umum: semua boleh. Privat: hanya Andi, Koda, dan anggota.
+function bolehMasuk_(roomId, nama) {
+  var info = ruangInfo_(roomId);
+  if (!info.ada) return false;
+  if (!info.privat) return true;
+  var key = String(nama || '').trim().toLowerCase();
+  if (key === 'andi' || key === 'koda') return true;
+  return !!anggotaRoom_(roomId)[key];
+}
+
 // Muat peta warna: {map: {namaLower: {nama, warna}}, used: [warna], sheet, baru: []}
 function warnaMap_() {
   var sh = sheetWarna_();
+  var hit = cacheGet_('warna_map');
+  if (hit) {
+    try {
+      var parsed = JSON.parse(hit);
+      return { map: parsed.map, used: parsed.used, sheet: sh, baru: [] };
+    } catch (e) {}
+  }
   var last = sh.getLastRow();
   var map = {};
   var used = [];
@@ -216,7 +318,9 @@ function warnaMap_() {
       if (nm && wr) { map[nm.toLowerCase()] = { nama: nm, warna: wr }; used.push(wr); }
     }
   }
-  return { map: map, used: used, sheet: sh, baru: [] };
+  var ctx = { map: map, used: used, sheet: sh, baru: [] };
+  cachePut_('warna_map', JSON.stringify({ map: map, used: used }), CACHE_TTL_WARNA);
+  return ctx;
 }
 
 // Warna untuk satu nama. Baru? Ambil acak dari warna yang masih bebas.
@@ -242,6 +346,7 @@ function simpanWarnaBaru_(ctx) {
   if (ctx.baru.length) {
     ctx.sheet.getRange(ctx.sheet.getLastRow() + 1, 1, ctx.baru.length, 2).setValues(ctx.baru);
     ctx.baru = [];
+    cache_().remove('warna_map');
   }
 }
 
@@ -277,6 +382,8 @@ function apiHeartbeat(d) {
 
 // Siapa yang online: heartbeat < 60 detik lalu. Baris > 10 menit dibersihkan.
 function apiGetOnline() {
+  var hit = cacheGet_('online');
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
   var sh = sheetOnline_();
   var last = sh.getLastRow();
   var out = [];
@@ -295,18 +402,93 @@ function apiGetOnline() {
     }
   }
   simpanWarnaBaru_(ctx);
+  cachePut_('online', JSON.stringify(out), CACHE_TTL_ONLINE);
   return out;
 }
 
-function apiCreateRoom(nama) {
+function apiCreateRoom(nama, oleh) {
   nama = clean_(nama, 40);
   if (!nama) throw new Error('Nama ruang wajib diisi.');
+  oleh = clean_(oleh, 30) || 'Tamu';
   var id = 'r' + new Date().getTime().toString(36);
-  sheetRuang_().appendRow([id, nama, new Date()]);
-  return { id: id, name: nama };
+  // Ruang baru SELALU privat: hanya yang ditambahkan yang bisa masuk.
+  sheetRuang_().appendRow([id, nama, new Date(), 'ya']);
+  // Pembuat + Koda langsung jadi anggota.
+  var shA = sheetAnggota_();
+  shA.appendRow([id, oleh]);
+  if (oleh.toLowerCase() !== 'koda') shA.appendRow([id, 'Koda']);
+  cache_().remove('ruang_' + id);
+  cache_().remove('rooms_' + oleh.toLowerCase());
+  return { id: id, name: nama, privat: true };
 }
 
-function apiGetMessages(roomId) {
+// Semua user yang pernah masuk: gabungan nama pengirim pesan + nama online.
+// anggota = sudah jadi anggota room ini (atau room-nya umum: semua anggota).
+function apiGetUsers(roomId) {
+  roomId = clean_(roomId, 40);
+  var names = {};
+  var sh = sheetPesan_();
+  var last = sh.getLastRow();
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, 3).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      var nm = String(rows[i][2] || '').trim();
+      if (!nm) continue;
+      var key = nm.toLowerCase();
+      if (key === 'koda' || key === 'tes koda') continue;
+      if (!names[key]) names[key] = { nama: nm, terakhir: '' };
+      if (rows[i][0]) names[key].terakhir = String(rows[i][0]);
+    }
+  }
+  var shO = sheetOnline_();
+  var lastO = shO.getLastRow();
+  if (lastO >= 2) {
+    var rowsO = shO.getRange(2, 1, lastO - 1, 3).getValues();
+    for (var j = 0; j < rowsO.length; j++) {
+      var nmO = String(rowsO[j][1] || '').trim();
+      if (!nmO) continue;
+      var keyO = nmO.toLowerCase();
+      if (keyO === 'koda' || keyO === 'tes koda') continue;
+      if (!names[keyO]) names[keyO] = { nama: nmO, terakhir: '' };
+    }
+  }
+  var anggota = {};
+  if (roomId) {
+    var info = ruangInfo_(roomId);
+    if (!info.privat) {
+      for (var k in names) anggota[k] = true;
+    } else {
+      anggota = anggotaRoom_(roomId);
+    }
+  }
+  var out = [];
+  for (var k2 in names) out.push({ nama: names[k2].nama, terakhir: names[k2].terakhir, anggota: !!anggota[k2] });
+  out.sort(function (a, b) { return a.nama.toLowerCase() < b.nama.toLowerCase() ? -1 : 1; });
+  return out;
+}
+
+// Tambahkan user ke room privat. Kalau sudah anggota, tidak dobel.
+function apiAddMember(roomId, nama) {
+  roomId = clean_(roomId, 40);
+  nama = clean_(nama, 30);
+  if (!roomId || !nama) throw new Error('Room dan nama wajib diisi.');
+  var info = ruangInfo_(roomId);
+  if (!info.ada) throw new Error('Ruang tidak ditemukan.');
+  if (!info.privat) return { ok: true, sudah: true }; // umum: semua sudah anggota
+  var set = anggotaRoom_(roomId);
+  if (set[nama.toLowerCase()]) return { ok: true, sudah: true };
+  sheetAnggota_().appendRow([roomId, nama]);
+  cache_().remove('anggota_' + String(roomId));
+  cache_().remove('rooms_' + nama.toLowerCase());
+  return { ok: true };
+}
+
+function apiGetMessages(roomId, nama) {
+  // Room privat: hanya anggota (+ Andi & Koda) yang boleh membaca pesannya.
+  if (!bolehMasuk_(roomId, nama)) return [];
+  var key = 'msg_' + String(roomId);
+  var hit = cacheGet_(key);
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
   var sh = sheetPesan_();
   var last = sh.getLastRow();
   if (last < 2) return [];
@@ -327,7 +509,9 @@ function apiGetMessages(roomId) {
     });
   }
   simpanWarnaBaru_(ctx);
-  return out.slice(-200);
+  out = out.slice(-200);
+  cachePut_(key, JSON.stringify(out), CACHE_TTL_MSG);
+  return out;
 }
 
 function apiSendMessage(roomId, nama, teks) {
@@ -339,6 +523,7 @@ function apiSendMessage(roomId, nama, teks) {
   warnaUntuk_(nama, ctx);
   simpanWarnaBaru_(ctx);
   sheetPesan_().appendRow([stamp_(), roomId, nama, teks, '', '', '']);
+  cache_().remove('msg_' + String(roomId));
   return { ok: true };
 }
 
@@ -360,5 +545,6 @@ function apiUploadFile(data) {
   var link = 'https://drive.google.com/file/d/' + file.getId() + '/view';
   var jenis = fileKind_(fileName);
   sheetPesan_().appendRow([stamp_(), roomId, nama, teks, fileName, link, jenis]);
+  cache_().remove('msg_' + String(roomId));
   return { ok: true, fileId: file.getId(), link: link, jenis: jenis };
 }

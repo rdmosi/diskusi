@@ -33,6 +33,14 @@
   .onuser .dot { width: 8px; height: 8px; border-radius: 50%; background: #059669; flex-shrink: 0; }
   .onuser.viewer { color: #6b7280; }
   .onuser.viewer .dot { background: #9ca3af; }
+  .sideSecTitle { margin-top: 14px; }
+  .userrow { display: flex; gap: 8px; align-items: center; padding: 6px 2px; font-size: 14px; border-bottom: 1px solid #f3f4f6; word-break: break-word; }
+  .userrow:last-child { border-bottom: none; }
+  .userrow .uname { flex: 1; min-width: 0; }
+  .userrow .addbtn { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 16px; line-height: 1; color: #111827; }
+  .userrow .addbtn:disabled { opacity: .4; cursor: default; }
+  .userrow .addbtn.done { background: #059669; border-color: #059669; color: #fff; }
+  .sideHint { font-size: 12px; color: #9ca3af; margin-top: 6px; line-height: 1.4; }
   .onempty { color: #9ca3af; font-size: 13px; padding: 6px 2px; }
   #msgs { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; min-height: 320px; max-height: 60vh; overflow-y: auto; padding: 12px; }
   .msg { padding: 8px 4px; border-bottom: 1px solid #f3f4f6; }
@@ -87,6 +95,9 @@
     <aside class="sidebar" id="sidebar">
       <h3><span id="onlineTitle">👥 Online</span><button class="toggle" id="sideToggle" type="button">▾</button></h3>
       <div class="onlist" id="onlist"><div class="onempty">Memuat...</div></div>
+      <h3 class="sideSecTitle"><span id="usersTitle">👥 Semua User</span></h3>
+      <div class="onlist" id="usersList"><div class="onempty">Memuat...</div></div>
+      <div class="sideHint" id="usersHint"></div>
     </aside>
     <div class="maincol">
       <div id="msgs"><div class="empty">Memuat pesan...</div></div>
@@ -111,8 +122,11 @@
   var API_URL = 'https://script.google.com/macros/s/AKfycbyAe_VlGdrmHf6gMKFaNnmRz847BPVANwSMf9tx6qCbToyPxSxBPKUWSWDEMLglKn8-/exec';
 
   var roomAktif = 'umum';
+  var roomsSaatIni = [];
   var namaInput = document.getElementById('nama');
   var roomsEl = document.getElementById('rooms');
+  var usersEl = document.getElementById('usersList');
+  var usersHintEl = document.getElementById('usersHint');
   var msgsEl = document.getElementById('msgs');
   var statusEl = document.getElementById('status');
   var teksEl = document.getElementById('teks');
@@ -136,6 +150,7 @@
   namaInput.value = localStorage.getItem('rd_nama') || '';
   namaInput.addEventListener('change', function () {
     localStorage.setItem('rd_nama', namaInput.value.trim());
+    muatRuang(); muatUsers(); muatPesan(true);
     heartbeat();
   });
 
@@ -232,31 +247,81 @@
   });
 
   function renderRooms(rooms) {
+    roomsSaatIni = rooms;
     roomsEl.innerHTML = '';
     rooms.forEach(function (r) {
       var b = document.createElement('button');
       b.className = 'room' + (r.id === roomAktif ? ' active' : '');
-      b.textContent = r.name;
-      b.onclick = function () { roomAktif = r.id; lastRenderKey = ''; renderRooms(rooms); muatPesan(true); };
+      b.textContent = (r.privat ? '🔒 ' : '') + r.name;
+      b.onclick = function () {
+        roomAktif = r.id;
+        lastList = []; lastRenderKey = '';
+        renderRooms(rooms);
+        msgsEl.innerHTML = '<div class="empty">Memuat pesan...</div>';
+        statusEl.textContent = 'Memuat pesan...';
+        muatPesan(true);
+        muatUsers();
+      };
       roomsEl.appendChild(b);
     });
     var nb = document.createElement('button');
     nb.className = 'room new';
     nb.textContent = '+ Ruang baru';
     nb.onclick = function () {
-      var nama = prompt('Nama ruang baru:');
+      var nama = prompt('Nama ruang baru (privat — hanya anggota yang ditambahkan bisa masuk):');
       if (!nama) return;
-      api('createRoom', { nama: nama }, 'POST')
-        .then(function (r) { roomAktif = r.id; muatRuang(); lastRenderKey = ''; muatPesan(true); })
+      statusEl.textContent = 'Membuat ruang "' + nama + '"...';
+      api('createRoom', { nama: nama, oleh: namaInput.value.trim() }, 'POST')
+        .then(function (r) {
+          roomAktif = r.id; muatRuang();
+          lastList = []; lastRenderKey = '';
+          msgsEl.innerHTML = '<div class="empty">Memuat pesan...</div>';
+          statusEl.textContent = 'Memuat pesan...';
+          muatPesan(true);
+          muatUsers();
+        })
         .catch(function (e) { tampilErr('Gagal membuat ruang: ' + e.message); });
     };
     roomsEl.appendChild(nb);
   }
 
   function muatRuang() {
-    api('getRooms')
+    api('getRooms', { nama: namaInput.value.trim() })
       .then(renderRooms)
       .catch(function (e) { statusEl.textContent = 'Gagal memuat ruang: ' + e.message; });
+  }
+
+  // Daftar semua user yang pernah masuk + tombol + untuk memasukkan ke room privat aktif.
+  function muatUsers() {
+    api('getUsers', { room: roomAktif }).then(renderUsers).catch(function () {});
+  }
+
+  function renderUsers(list) {
+    document.getElementById('usersTitle').textContent = '👥 Semua User (' + list.length + ')';
+    var room = roomsSaatIni.filter(function (r) { return r.id === roomAktif; })[0];
+    var privat = !!(room && room.privat);
+    usersHintEl.textContent = privat
+      ? 'Ketuk + untuk memasukkan user ke room ini.'
+      : 'Room ini terbuka untuk semua. Buat ruang baru (🔒 privat) untuk memilih anggota.';
+    var html = '';
+    if (!list.length) html = '<div class="onempty">Belum ada user.</div>';
+    list.forEach(function (u) {
+      var done = u.anggota;
+      html += '<div class="userrow"><span class="uname">' + esc(u.nama) + '</span>' +
+        '<button class="addbtn' + (done ? ' done' : '') + '" data-nama="' + esc(u.nama) + '"' +
+        (done || !privat ? ' disabled' : '') + ' title="' + (done ? 'Sudah anggota' : (privat ? 'Masukkan ke room ini' : 'Room terbuka untuk semua')) + '">' +
+        (done ? '✓' : '+') + '</button></div>';
+    });
+    usersEl.innerHTML = html;
+    usersEl.querySelectorAll('.addbtn:not(:disabled)').forEach(function (b) {
+      b.onclick = function () {
+        var nm = b.getAttribute('data-nama');
+        b.disabled = true;
+        api('addMember', { room: roomAktif, nama: nm }, 'POST')
+          .then(function () { muatUsers(); })
+          .catch(function (e) { tampilErr('Gagal menambahkan: ' + e.message); b.disabled = false; });
+      };
+    });
   }
 
   function renderPesan(list) {
@@ -297,7 +362,7 @@
   function muatPesan(paksa) {
     if (memuat) return;
     memuat = true;
-    api('getMessages', { room: roomAktif })
+    api('getMessages', { room: roomAktif, nama: namaInput.value.trim() })
       .then(function (list) {
         memuat = false;
         lastList = list;
@@ -357,7 +422,7 @@
     function kirimDenganVerifikasi(promise) {
       promise.then(selesai).catch(function (err) {
         setTimeout(function () {
-          api('getMessages', { room: roomAktif }).then(function (list) {
+          api('getMessages', { room: roomAktif, nama: namaInput.value.trim() }).then(function (list) {
             var ada = list.some(function (m) {
               if (f) return m.nama === nama && m.fileNama === f.name;
               return m.nama === nama && m.teks === teks;
@@ -390,10 +455,11 @@
 
   muatRuang();
   muatPesan(true);
+  muatUsers();
   heartbeat();
   muatOnline();
   setInterval(function () { muatPesan(false); }, 3000);
-  setInterval(function () { heartbeat(); muatOnline(); }, 20000);
+  setInterval(function () { heartbeat(); muatOnline(); muatUsers(); }, 20000);
 </script>
 </body>
 </html>

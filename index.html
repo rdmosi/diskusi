@@ -29,7 +29,8 @@
   .aturan summary { cursor: pointer; font-weight: 600; font-size: 14px; }
   .aturan ol { margin: 8px 0 2px 20px; line-height: 1.6; }
   .aturan li { margin-bottom: 4px; }
-  .room { flex: 1; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 8px 10px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 14px; text-align: left; min-width: 0; }
+  .room { flex: 1; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 9px 11px; border-radius: 12px; border: 1px solid #e5e7eb; background: #fff; cursor: pointer; font-size: 14px; text-align: left; min-width: 0; box-shadow: 0 1px 3px rgba(0,0,0,.06); transition: box-shadow .15s, transform .15s, border-color .15s; }
+  .room:hover { box-shadow: 0 4px 12px rgba(0,0,0,.10); transform: translateY(-1px); border-color: #d1d5db; }
   .room .rname { display: flex; align-items: center; gap: 6px; }
   .room .rcount { background: rgba(0,0,0,.12); border-radius: 999px; padding: 1px 7px; font-size: 12px; margin-left: auto; flex-shrink: 0; }
   .room.active .rcount { background: rgba(255,255,255,.25); }
@@ -67,13 +68,22 @@
   .sidebar.closed { width: 48px; padding: 8px 6px; }
   .sidebar.closed .sideinner, .sidebar.closed .sideclose { display: none; }
   .sidebar.closed .sideopen { display: block; }
-  .room.active { background: #1f2937; color: #fff; border-color: #1f2937; }
-  .room.new { border-style: dashed; color: #4b5563; }
-  .roomwrap { display: flex; gap: 2px; align-items: center; width: 100%; }
-  .roomdel { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; color: #9ca3af; cursor: pointer; font-size: 11px; line-height: 1; flex-shrink: 0; }
+  .room.active { background: #1f2937; color: #fff; border-color: #1f2937; box-shadow: 0 4px 14px rgba(31,41,55,.28); }
+  .roomwrap { display: flex; gap: 4px; align-items: center; width: 100%; }
+  .roomdel { width: 24px; height: 24px; border-radius: 8px; border: 1px solid #e5e7eb; background: #f9fafb; color: #9ca3af; cursor: pointer; font-size: 11px; line-height: 1; flex-shrink: 0; }
   .roomdel:hover { color: #dc2626; border-color: #dc2626; }
-  .roomedit { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; color: #9ca3af; cursor: pointer; font-size: 11px; line-height: 1; flex-shrink: 0; }
+  .roomedit { width: 24px; height: 24px; border-radius: 8px; border: 1px solid #e5e7eb; background: #f9fafb; color: #9ca3af; cursor: pointer; font-size: 11px; line-height: 1; flex-shrink: 0; }
   .roomedit:hover { color: #1f2937; border-color: #1f2937; }
+  .roomvis { width: 24px; height: 24px; border-radius: 8px; border: 1px solid #e5e7eb; background: #f9fafb; color: #6b7280; cursor: pointer; font-size: 12px; line-height: 1; flex-shrink: 0; }
+  .roomvis:hover { color: #1f2937; border-color: #1f2937; }
+  .buatgrup { background: #f9fafb; border: 1px dashed #d1d5db; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .buatgrup .bg-row { display: flex; gap: 6px; }
+  .buatgrup input { flex: 1; min-width: 0; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 14px; background: #fff; outline: none; }
+  .buatgrup input:focus { border-color: #00a884; box-shadow: 0 0 0 2px rgba(0,168,132,.18); }
+  .buatgrup select { border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 6px; font-size: 13px; background: #fff; cursor: pointer; outline: none; flex-shrink: 0; }
+  .buatgrup select:focus { border-color: #00a884; }
+  .buatgrup .buatbtn { width: 100%; border: none; border-radius: 8px; background: #00a884; color: #fff; font-size: 14px; font-weight: 600; padding: 9px 10px; cursor: pointer; }
+  .buatgrup .buatbtn:hover { background: #008f71; }
   #status { font-size: 13px; color: #6b7280; margin-bottom: 8px; }
   #status .online { color: #059669; }
   .layout { display: flex; gap: 12px; align-items: flex-start; }
@@ -104,14 +114,16 @@
   .msg.pending { opacity: 1; }
   .msg .avatar { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 15px; margin-top: 2px; }
   .msg .bubble { flex: 1; min-width: 0; max-width: 85%; background: #ffffff; border-radius: 10px; padding: 8px 10px; box-shadow: 0 1px 1px rgba(0,0,0,.06); }
-  .msg.saya .bubble { background: #22c55e; border: 1px solid #16a34a; opacity: 1; flex: 0 1 auto; box-shadow: 0 2px 4px rgba(0,0,0,.15); }
-  .msg.saya .text { color: #111b21; }
-  .msg.saya .meta b { color: #111b21 !important; }
-  .msg.saya .meta { color: #667781; }
-  .msg.saya .replybtn { color: #667781; }
-  .msg.saya .replybtn:hover { color: #111b21; }
-  .msg.saya .quote { color: #54656f; }
-  .msg.saya .quote b { color: #111b21 !important; }
+  .msg.saya .bubble { background: #2569be; border: 1px solid #1d5aa8; opacity: 1; flex: 0 1 auto; box-shadow: 0 2px 4px rgba(0,0,0,.15); }
+  .msg.saya .text { color: #ffffff; }
+  .msg.saya .meta b { color: #ffffff !important; }
+  .msg.saya .meta { color: #dbeafe; }
+  .msg.saya .replybtn { color: #dbeafe; }
+  .msg.saya .replybtn:hover { color: #ffffff; }
+  .msg.saya .quote { color: #dbeafe; background: rgba(255,255,255,.12); border-left-color: #93c5fd; }
+  .msg.saya .quote b { color: #ffffff !important; }
+  .msg.saya .text a, .msg.saya .quote a { color: #bfdbfe; }
+  .msg.saya .menubtn { color: #dbeafe; }
   .msg .meta { font-size: 12px; color: #667781; margin-bottom: 2px; }
   .msg .meta b { color: #111b21; font-size: 14px; }
   .msg .text { font-size: 15px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: #111b21; }
@@ -127,7 +139,7 @@
   .msg .replybtn:hover { color: #111b21; }
   .msg .bubble::after { content: ''; display: block; clear: both; }
   .msg .waktu { float: right; font-size: 11px; color: #667781; margin-top: 2px; }
-  .msg.saya .waktu { color: #667781; }
+  .msg.saya .waktu { color: #dbeafe; }
   .msg .menubtn { background: none; border: none; color: #667781; font-size: 15px; cursor: pointer; padding: 2px 5px 0; line-height: 1; }
   .msg .menubtn:hover { color: #111b21; }
   .msg.pilih { cursor: pointer; }
@@ -758,6 +770,12 @@
 
   function renderRooms(rooms) {
     roomsSaatIni = rooms;
+    // Simpan draf nama + pilihan visibilitas di form buat grup supaya tidak hilang saat list di-render ulang.
+    var draftNama = '', draftVis = 'ya';
+    var lamaNama = document.getElementById('buatNama');
+    if (lamaNama) draftNama = lamaNama.value;
+    var lamaVis = document.getElementById('buatVis');
+    if (lamaVis) draftVis = lamaVis.value;
     roomsEl.innerHTML = '';
     roomsMobileEl.innerHTML = '';
     var saya = namaInput.value.trim().toLowerCase();
@@ -781,6 +799,15 @@
         pasangTinggiChat();
       };
       wrap.appendChild(b);
+      // Tombol ubah status grup publik/privat (hanya Andi, bukan room Umum) — buka menu pilihan atas-bawah.
+      if (bolehKelola && r.id !== 'umum') {
+        var vis = document.createElement('button');
+        vis.className = 'roomvis';
+        vis.textContent = r.privat ? '🔒' : '🌐';
+        vis.title = r.privat ? 'Grup privat — klik untuk ubah jadi publik' : 'Grup publik — klik untuk ubah jadi privat';
+        vis.onclick = function () { bukaMenuVis(r.id, r.privat, vis); };
+        wrap.appendChild(vis);
+      }
       // Tombol ubah nama room (hanya Andi, bukan room Umum).
       if (bolehKelola && r.id !== 'umum') {
         var edt = document.createElement('button');
@@ -877,19 +904,21 @@
       } : null;
     }
     renderGroupMembers();
-    // Tombol buat room baru (hanya Andi) — pilih terkunci (🔒) atau publik (🌐).
+    // Form buat grup baru (hanya Andi) — isi nama langsung di sini, pilih privat/publik lewat dropdown di kanan.
+    // Form ini selalu di bawah semua grup (termasuk grup yang baru dibuat).
     if (saya === 'andi') {
-      var nb = document.createElement('button');
-      nb.className = 'room new';
-      nb.textContent = '+ Ruang baru';
-      nb.onclick = function () {
-        var nama = prompt('Nama ruang baru:');
-        if (!nama) return;
-        nama = nama.trim();
-        if (!nama) return;
-        var terkunci = confirm('Room "' + nama + '" dibuat TERKUNCI (🔒)?\n\nOK = Terkunci — hanya anggota yang bisa lihat\nBatal = Publik (🌐) — semua orang bisa lihat');
-        statusEl.textContent = 'Membuat ruang "' + nama + '"...';
-        api('createRoom', { nama: nama, oleh: namaInput.value.trim(), privat: terkunci ? 'ya' : 'tidak', vid: vid }, 'POST')
+      var bg = document.createElement('div');
+      bg.className = 'buatgrup';
+      bg.innerHTML = '<div class="bg-row"><input id="buatNama" type="text" placeholder="Nama grup baru..." maxlength="40" value="' + esc(draftNama) + '"><select id="buatVis"><option value="ya"' + (draftVis === 'ya' ? ' selected' : '') + '>🔒 Privat</option><option value="tidak"' + (draftVis === 'tidak' ? ' selected' : '') + '>🌐 Publik</option></select></div><button id="buatBtn" type="button" class="buatbtn">+ Grup Baru</button>';
+      roomsEl.appendChild(bg);
+      var inpNama = bg.querySelector('#buatNama');
+      var selVis = bg.querySelector('#buatVis');
+      var btnBuat = bg.querySelector('#buatBtn');
+      function buatGrup() {
+        var nama = inpNama.value.trim();
+        if (!nama) { inpNama.focus(); return; }
+        statusEl.textContent = 'Membuat grup "' + nama + '"...';
+        api('createRoom', { nama: nama, oleh: namaInput.value.trim(), privat: selVis.value, vid: vid }, 'POST')
           .then(function (r) {
             roomAktif = r.id; muatRuang();
             lastList = []; lastRenderKey = '';
@@ -898,9 +927,10 @@
             muatPesan(true);
             muatUsers();
           })
-          .catch(function (e) { tampilErr('Gagal membuat ruang: ' + e.message); });
-      };
-      roomsEl.appendChild(nb);
+          .catch(function (e) { tampilErr('Gagal membuat grup: ' + e.message); });
+      }
+      btnBuat.onclick = buatGrup;
+      inpNama.addEventListener('keydown', function (e) { if (e.key === 'Enter') buatGrup(); });
     }
   }
 
@@ -1320,6 +1350,44 @@
     var pm = document.getElementById('pmenu');
     if (pm) pm.style.display = 'none';
     menuIdx = null;
+  }
+
+  // Menu pilihan atas-bawah untuk ubah status grup (publik/privat) — hanya Andi.
+  function bukaMenuVis(roomId, privatSekarang, btn) {
+    var pm = document.getElementById('pmenu');
+    var html = '';
+    html += '<button type="button" data-a="publik">🌐 Publik' + (!privatSekarang ? ' ✓' : '') + '</button>';
+    html += '<button type="button" data-a="privat">🔒 Privat' + (privatSekarang ? ' ✓' : '') + '</button>';
+    pm.innerHTML = html;
+    pm.style.display = 'block';
+    var r = btn.getBoundingClientRect();
+    var mw = 190, mh = 100;
+    var x = Math.min(Math.max(8, r.left), window.innerWidth - mw - 8);
+    var y = r.bottom + 6;
+    if (y + mh > window.innerHeight) y = Math.max(8, r.top - mh - 6);
+    pm.style.left = x + 'px';
+    pm.style.top = y + 'px';
+    pm.querySelectorAll('button').forEach(function (b) {
+      b.onclick = function () {
+        var a = b.getAttribute('data-a');
+        tutupMenu();
+        var privat = (a === 'privat') ? 'ya' : 'tidak';
+        if ((privat === 'ya') === privatSekarang) return;
+        function selesaiVis() { muatRuang(); }
+        api('setPrivat', { room: roomId, privat: privat, oleh: namaInput.value.trim(), vid: vid }, 'POST')
+          .then(selesaiVis)
+          .catch(function () {
+            // Respons POST Google sering 411 padahal tulisannya berhasil — verifikasi lewat GET.
+            setTimeout(function () {
+              api('getRooms', { nama: namaInput.value.trim() }).then(function (list) {
+                var rm = list.filter(function (x) { return x.id === roomId; })[0];
+                if (rm && (rm.privat ? 'ya' : 'tidak') === privat) selesaiVis();
+                else tampilErr('Gagal mengubah status grup.');
+              }).catch(function () { tampilErr('Gagal mengubah status grup.'); });
+            }, 1500);
+          });
+      };
+    });
   }
 
   function bukaMenuPesan(idx, btn) {

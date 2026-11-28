@@ -191,6 +191,21 @@
   /* Scrollbar kolom ketik: dihilangkan saja (V38) — tetap bisa discroll pakai keyboard/roda mouse. */
   .composer textarea::-webkit-scrollbar { display: none; }
   .composer textarea { scrollbar-width: none; }
+  /* Desktop: panel chat mengisi layar sampai bawah, composer mentok di bawah (V43).
+     Beda dari V31/V41 yang gagal: (1) .layout pakai align-items:flex-start dan
+     hanya .maincol yang stretch — sidebar TIDAK ikut menentukan tinggi chat
+     (itu yang dulu mendorong composer ke bawah layar); (2) TIDAK ada
+     min-height:0 di .wrap/.layout/.maincol — kalau layar terlalu pendek,
+     halaman membesar dan bisa discroll, composer tetap terjangkau;
+     (3) #msgs boleh mengecil sampai 200px (scroll container) supaya composer
+     tidak pernah terdorong keluar. */
+  @media (min-width: 761px) {
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+    .wrap { flex: 1; display: flex; flex-direction: column; width: 100%; }
+    .layout { flex: 1; align-items: flex-start; }
+    .maincol { align-self: stretch; display: flex; flex-direction: column; }
+    #msgs { flex: 1; height: auto; min-height: 200px; }
+  }
   .lockcard form { display: contents; }
 </style>
 </head>

@@ -86,7 +86,7 @@ function route_(action, d) {
   switch (String(action)) {
     case 'ping': return apiPing();
     case 'getRooms': return apiGetRooms(d.nama || d.name);
-    case 'createRoom': return apiCreateRoom(d.nama || d.name, d.oleh || d.creator);
+    case 'createRoom': return apiCreateRoom(d.nama || d.name, d.oleh || d.creator, d.privat);
     case 'getMessages': return apiGetMessages(d.room || d.roomId || 'umum', d.nama || d.name);
     case 'sendMessage': return apiSendMessage(d.room || d.roomId, d.nama || d.name, d.teks || d.text, d.balas);
     case 'uploadFile': return apiUploadFile(d);
@@ -94,8 +94,8 @@ function route_(action, d) {
     case 'getOnline': return apiGetOnline();
     case 'getColors': return apiGetColors();
     case 'getUsers': return apiGetUsers(d.room || d.roomId || '');
-    case 'addMember': return apiAddMember(d.room || d.roomId, d.nama || d.name);
-    case 'removeMember': return apiRemoveMember(d.room || d.roomId, d.nama || d.name);
+    case 'addMember': return apiAddMember(d.room || d.roomId, d.nama || d.name, d.oleh || d.creator);
+    case 'removeMember': return apiRemoveMember(d.room || d.roomId, d.nama || d.name, d.oleh || d.creator);
     case 'deleteRoom': return apiDeleteRoom(d.room || d.roomId, d.nama || d.name);
     case 'renameRoom': return apiRenameRoom(d.room || d.roomId, d.nama || d.name, d.oleh || d.creator);
     default: throw new Error('Aksi tidak dikenal: ' + action);
@@ -409,26 +409,32 @@ function apiGetOnline() {
   return out;
 }
 
-function apiCreateRoom(nama, oleh) {
+function apiCreateRoom(nama, oleh, privat) {
   nama = clean_(nama, 40);
   if (!nama) throw new Error('Nama ruang wajib diisi.');
   oleh = clean_(oleh, 30) || 'Tamu';
+  // Hanya Andi yang boleh membuat room (terkunci maupun publik).
+  if (oleh.toLowerCase() !== 'andi') throw new Error('Hanya Andi yang boleh membuat room.');
+  // Pilihan jenis room: 'ya' = terkunci (🔒, hanya anggota), selain itu publik (🌐, semua bisa lihat).
+  var p = String(privat === undefined || privat === null ? 'ya' : privat).toLowerCase();
+  var terkunci = (p !== 'tidak' && p !== 'false' && p !== 'publik' && p !== 'public' && p !== '0');
   var id = 'r' + new Date().getTime().toString(36);
-  // Ruang baru SELALU privat: hanya yang ditambahkan yang bisa masuk.
-  sheetRuang_().appendRow([id, nama, new Date(), 'ya']);
+  sheetRuang_().appendRow([id, nama, new Date(), terkunci ? 'ya' : 'tidak']);
   // Pembuat + Koda langsung jadi anggota.
   var shA = sheetAnggota_();
   shA.appendRow([id, oleh]);
   if (oleh.toLowerCase() !== 'koda') shA.appendRow([id, 'Koda']);
   cache_().remove('ruang_' + id);
   cache_().remove('rooms_' + oleh.toLowerCase());
-  return { id: id, name: nama, privat: true };
+  return { id: id, name: nama, privat: terkunci };
 }
 
-// Keluarkan user dari room privat. Hanya Andi dan Koda. Andi/Koda tidak bisa dikeluarkan.
-function apiRemoveMember(roomId, nama) {
+// Keluarkan user dari room privat. Hanya Andi. Andi/Koda tidak bisa dikeluarkan.
+function apiRemoveMember(roomId, nama, oleh) {
   roomId = clean_(roomId, 40);
   nama = clean_(nama, 30);
+  oleh = clean_(oleh, 30);
+  if (oleh.toLowerCase() !== 'andi') throw new Error('Hanya Andi yang boleh mengatur anggota room.');
   if (!roomId || !nama) throw new Error('Room dan nama wajib diisi.');
   var key = nama.toLowerCase();
   if (key === 'andi' || key === 'koda') throw new Error('Andi dan Koda tidak bisa dikeluarkan dari room.');
@@ -452,13 +458,13 @@ function apiRemoveMember(roomId, nama) {
   return { ok: true };
 }
 
-// Ubah nama room. Hanya Andi dan Koda. Room Umum tidak bisa diubah namanya.
+// Ubah nama room. Hanya Andi. Room Umum tidak bisa diubah namanya.
 function apiRenameRoom(roomId, namaBaru, oleh) {
   roomId = clean_(roomId, 40);
   namaBaru = clean_(namaBaru, 40);
   oleh = clean_(oleh, 30);
   var key = oleh.toLowerCase();
-  if (key !== 'andi' && key !== 'koda') throw new Error('Hanya Andi dan Koda yang boleh mengubah nama room.');
+  if (key !== 'andi') throw new Error('Hanya Andi yang boleh mengubah nama room.');
   if (roomId === 'umum') throw new Error('Room Umum tidak bisa diubah namanya.');
   if (!namaBaru) throw new Error('Nama room baru wajib diisi.');
   var sh = sheetRuang_();
@@ -481,13 +487,13 @@ function apiRenameRoom(roomId, namaBaru, oleh) {
   return { ok: true };
 }
 
-// Hapus room beserta anggotanya dan semua pesannya. Hanya Andi dan Koda.
+// Hapus room beserta anggotanya dan semua pesannya. Hanya Andi.
 // Room Umum tidak bisa dihapus.
 function apiDeleteRoom(roomId, nama) {
   roomId = clean_(roomId, 40);
   nama = clean_(nama, 30);
   var key = nama.toLowerCase();
-  if (key !== 'andi' && key !== 'koda') throw new Error('Hanya Andi dan Koda yang boleh menghapus room.');
+  if (key !== 'andi') throw new Error('Hanya Andi yang boleh menghapus room.');
   if (roomId === 'umum') throw new Error('Room Umum tidak bisa dihapus.');
   var info = ruangInfo_(roomId);
   if (!info.ada) throw new Error('Ruang tidak ditemukan.');
@@ -572,10 +578,12 @@ function apiGetUsers(roomId) {
   return out;
 }
 
-// Tambahkan user ke room privat. Kalau sudah anggota, tidak dobel.
-function apiAddMember(roomId, nama) {
+// Tambahkan user ke room privat. Hanya Andi. Kalau sudah anggota, tidak dobel.
+function apiAddMember(roomId, nama, oleh) {
   roomId = clean_(roomId, 40);
   nama = clean_(nama, 30);
+  oleh = clean_(oleh, 30);
+  if (oleh.toLowerCase() !== 'andi') throw new Error('Hanya Andi yang boleh mengatur anggota room.');
   if (!roomId || !nama) throw new Error('Room dan nama wajib diisi.');
   var info = ruangInfo_(roomId);
   if (!info.ada) throw new Error('Ruang tidak ditemukan.');

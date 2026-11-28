@@ -271,13 +271,13 @@
     roomsSaatIni = rooms;
     roomsEl.innerHTML = '';
     var saya = namaInput.value.trim().toLowerCase();
-    var bolehHapus = (saya === 'andi' || saya === 'koda');
+    var bolehKelola = (saya === 'andi');
     rooms.forEach(function (r) {
       var wrap = document.createElement('span');
       wrap.className = 'roomwrap';
       var b = document.createElement('button');
       b.className = 'room' + (r.id === roomAktif ? ' active' : '');
-      b.textContent = (r.privat ? '🔒 ' : '') + r.name;
+      b.textContent = (r.privat ? '🔒 ' : '🌐 ') + r.name;
       b.onclick = function () {
         roomAktif = r.id;
         lastList = []; lastRenderKey = '';
@@ -288,8 +288,8 @@
         muatUsers();
       };
       wrap.appendChild(b);
-      // Tombol ubah nama room (hanya Andi/Koda, bukan room Umum).
-      if (bolehHapus && r.id !== 'umum') {
+      // Tombol ubah nama room (hanya Andi, bukan room Umum).
+      if (bolehKelola && r.id !== 'umum') {
         var edt = document.createElement('button');
         edt.className = 'roomedit';
         edt.textContent = '✎';
@@ -314,8 +314,8 @@
         };
         wrap.appendChild(edt);
       }
-      // Tombol hapus room (hanya Andi/Koda, bukan room Umum).
-      if (bolehHapus && r.id !== 'umum') {
+      // Tombol hapus room (hanya Andi, bukan room Umum).
+      if (bolehKelola && r.id !== 'umum') {
         var del = document.createElement('button');
         del.className = 'roomdel';
         del.textContent = '✕';
@@ -342,25 +342,31 @@
       }
       roomsEl.appendChild(wrap);
     });
-    var nb = document.createElement('button');
-    nb.className = 'room new';
-    nb.textContent = '+ Ruang baru';
-    nb.onclick = function () {
-      var nama = prompt('Nama ruang baru (privat — hanya anggota yang ditambahkan bisa masuk):');
-      if (!nama) return;
-      statusEl.textContent = 'Membuat ruang "' + nama + '"...';
-      api('createRoom', { nama: nama, oleh: namaInput.value.trim() }, 'POST')
-        .then(function (r) {
-          roomAktif = r.id; muatRuang();
-          lastList = []; lastRenderKey = '';
-          msgsEl.innerHTML = '<div class="empty">Memuat pesan...</div>';
-          statusEl.textContent = 'Memuat pesan...';
-          muatPesan(true);
-          muatUsers();
-        })
-        .catch(function (e) { tampilErr('Gagal membuat ruang: ' + e.message); });
-    };
-    roomsEl.appendChild(nb);
+    // Tombol buat room baru (hanya Andi) — pilih terkunci (🔒) atau publik (🌐).
+    if (saya === 'andi') {
+      var nb = document.createElement('button');
+      nb.className = 'room new';
+      nb.textContent = '+ Ruang baru';
+      nb.onclick = function () {
+        var nama = prompt('Nama ruang baru:');
+        if (!nama) return;
+        nama = nama.trim();
+        if (!nama) return;
+        var terkunci = confirm('Room "' + nama + '" dibuat TERKUNCI (🔒)?\n\nOK = Terkunci — hanya anggota yang bisa lihat\nBatal = Publik (🌐) — semua orang bisa lihat');
+        statusEl.textContent = 'Membuat ruang "' + nama + '"...';
+        api('createRoom', { nama: nama, oleh: namaInput.value.trim(), privat: terkunci ? 'ya' : 'tidak' }, 'POST')
+          .then(function (r) {
+            roomAktif = r.id; muatRuang();
+            lastList = []; lastRenderKey = '';
+            msgsEl.innerHTML = '<div class="empty">Memuat pesan...</div>';
+            statusEl.textContent = 'Memuat pesan...';
+            muatPesan(true);
+            muatUsers();
+          })
+          .catch(function (e) { tampilErr('Gagal membuat ruang: ' + e.message); });
+      };
+      roomsEl.appendChild(nb);
+    }
   }
 
   function muatRuang() {
@@ -378,19 +384,19 @@
     document.getElementById('usersTitle').textContent = '👥 Semua User (' + list.length + ')';
     var room = roomsSaatIni.filter(function (r) { return r.id === roomAktif; })[0];
     var privat = !!(room && room.privat);
+    var saya = namaInput.value.trim().toLowerCase();
+    var bolehKelola = (saya === 'andi');
     usersHintEl.textContent = privat
-      ? 'Ketuk + untuk memasukkan user ke room ini.'
-      : 'Room ini terbuka untuk semua. Buat ruang baru (🔒 privat) untuk memilih anggota.';
+      ? (bolehKelola ? 'Ketuk + untuk memasukkan user ke room ini.' : 'Room terkunci — hanya Andi yang bisa mengatur anggotanya.')
+      : (bolehKelola ? 'Room ini terbuka untuk semua. Buat ruang baru (🔒 privat) untuk memilih anggota.' : 'Room ini terbuka untuk semua — siapa saja bisa lihat dan ikut ngobrol.');
     var html = '';
     if (!list.length) html = '<div class="onempty">Belum ada user.</div>';
-    var saya = namaInput.value.trim().toLowerCase();
-    var bolehKelola = (saya === 'andi' || saya === 'koda');
     list.forEach(function (u) {
       var done = u.anggota;
       var kunci = u.nama.toLowerCase();
       var bisaHapus = done && privat && bolehKelola && kunci !== 'andi' && kunci !== 'koda';
       var cls = 'addbtn' + (done && !bisaHapus ? ' done' : '') + (bisaHapus ? ' remove' : '');
-      var dis = ((done && !bisaHapus) || !privat) ? ' disabled' : '';
+      var dis = (!bolehKelola || (done && !bisaHapus) || !privat) ? ' disabled' : '';
       var judul = bisaHapus ? 'Keluarkan dari room ini' : (done ? 'Sudah anggota' : (privat ? 'Masukkan ke room ini' : 'Room terbuka untuk semua'));
       var isi = bisaHapus ? '✕' : (done ? '✓' : '+');
       var aksi = bisaHapus ? 'hapus' : 'tambah';
@@ -416,11 +422,11 @@
         }
         if (aksi === 'hapus') {
           if (!confirm('Keluarkan "' + nm + '" dari room ini?')) { b.disabled = false; return; }
-          api('removeMember', { room: roomAktif, nama: nm }, 'POST')
+          api('removeMember', { room: roomAktif, nama: nm, oleh: namaInput.value.trim() }, 'POST')
             .then(function () { muatUsers(); })
             .catch(function () { cekUlang(false, 'Gagal mengeluarkan user.'); });
         } else {
-          api('addMember', { room: roomAktif, nama: nm }, 'POST')
+          api('addMember', { room: roomAktif, nama: nm, oleh: namaInput.value.trim() }, 'POST')
             .then(function () { muatUsers(); })
             .catch(function () { cekUlang(true, 'Gagal menambahkan user.'); });
         }

@@ -396,6 +396,10 @@
   function api(action, data, method) {
     data = data || {};
     if (sesiToken) data.token = sesiToken;
+    // Kunci V19: tiap panggilan harus membawa nama pemilik sesi. Kalau
+    // panggilan ini tidak menyebut nama (getOnline/getUsers/perangkatSaya/
+    // hapusPerangkat), isi otomatis dari namebar.
+    if (!data.nama && !data.oleh && namaInput && namaInput.value) data.nama = namaInput.value.trim();
     var p;
     if (method === 'POST') {
       var body = { action: action };

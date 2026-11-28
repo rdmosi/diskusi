@@ -201,7 +201,8 @@
     document.getElementById('onlineTitle').textContent = '👥 Online (' + list.length + ')';
     var html = '';
     named.forEach(function (u) {
-      html += '<div class="onuser"><span class="dot"></span>' + esc(u.nama) + '</div>';
+      var w = u.warna || '#111827';
+      html += '<div class="onuser"><span class="dot" style="background:' + esc(w) + '"></span><span style="color:' + esc(w) + '">' + esc(u.nama) + '</span></div>';
     });
     viewers.forEach(function () {
       html += '<div class="onuser viewer"><span class="dot"></span>👁 Penonton</div>';
@@ -258,7 +259,7 @@
     }
     var html = '';
     list.forEach(function (m) {
-      html += '<div class="msg' + (m.pending ? ' pending' : '') + '"><div class="meta"><b>' + esc(m.nama) + '</b> &middot; ' +
+      html += '<div class="msg' + (m.pending ? ' pending' : '') + '"><div class="meta"><b style="color:' + esc(m.warna || '#111827') + '">' + esc(m.nama) + '</b> &middot; ' +
         (m.pending ? 'Mengirim...' : esc(formatWaktu(m.waktu))) + '</div>';
       if (m.teks) html += '<div class="text">' + esc(m.teks) + '</div>';
       if (m.fileLink) {

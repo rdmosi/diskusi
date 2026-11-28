@@ -10,6 +10,10 @@ var FOLDER_ID = '11W-AnEIDQEeawHQy-LYkipreVhtyIr8d';
 var MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
 var ALLOWED_EXT = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'webm', 'mov',
   'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'zip'];
+// Warna user: Koda hitam, Andi ungu (tetap). 8 warna lain dibagikan acak,
+// satu warna untuk satu user (selama masih ada warna bebas).
+var PALETTE_ = ['#dc2626', '#ea580c', '#b45309', '#15803d',
+  '#0f766e', '#1d4ed8', '#be185d', '#92400e'];
 
 function doGet(e) {
   e = e || {};
@@ -69,6 +73,7 @@ function route_(action, d) {
     case 'uploadFile': return apiUploadFile(d);
     case 'heartbeat': return apiHeartbeat(d);
     case 'getOnline': return apiGetOnline();
+    case 'getColors': return apiGetColors();
     default: throw new Error('Aksi tidak dikenal: ' + action);
   }
 }
@@ -106,6 +111,12 @@ function setup_() {
   if (!online) {
     online = ss.insertSheet('Online');
     online.appendRow(['VID', 'Nama', 'Terakhir']);
+  }
+  // Tab Warna: warna tiap user (Nama, Warna). Koda hitam, Andi ungu (tetap).
+  var warna = ss.getSheetByName('Warna');
+  if (!warna) {
+    warna = ss.insertSheet('Warna');
+    warna.appendRow(['Nama', 'Warna']);
   }
   // Hapus Sheet1 bawaan kalau masih ada dan kosong
   var sheet1 = ss.getSheetByName('Sheet1');
@@ -186,10 +197,68 @@ function sheetOnline_() {
   return SpreadsheetApp.openById(SHEET_ID).getSheetByName('Online');
 }
 
+function sheetWarna_() {
+  setup_();
+  return SpreadsheetApp.openById(SHEET_ID).getSheetByName('Warna');
+}
+
+// Muat peta warna: {map: {namaLower: {nama, warna}}, used: [warna], sheet, baru: []}
+function warnaMap_() {
+  var sh = sheetWarna_();
+  var last = sh.getLastRow();
+  var map = {};
+  var used = [];
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, 2).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      var nm = String(rows[i][0] || '').trim();
+      var wr = String(rows[i][1] || '').trim();
+      if (nm && wr) { map[nm.toLowerCase()] = { nama: nm, warna: wr }; used.push(wr); }
+    }
+  }
+  return { map: map, used: used, sheet: sh, baru: [] };
+}
+
+// Warna untuk satu nama. Baru? Ambil acak dari warna yang masih bebas.
+function warnaUntuk_(nama, ctx) {
+  nama = clean_(nama, 30);
+  var key = nama.toLowerCase();
+  if (key === 'koda') return '#111827'; // hitam
+  if (key === 'andi') return '#7c3aed'; // ungu
+  if (!nama) return '#6b7280'; // penonton tanpa nama: abu-abu
+  var hit = ctx.map[key];
+  if (hit) return hit.warna;
+  var bebas = PALETTE_.filter(function (w) { return ctx.used.indexOf(w) < 0; });
+  var warna = bebas.length
+    ? bebas[Math.floor(Math.random() * bebas.length)]
+    : PALETTE_[Math.floor(Math.random() * PALETTE_.length)]; // semua terpakai: terpaksa ulang
+  ctx.map[key] = { nama: nama, warna: warna };
+  ctx.used.push(warna);
+  ctx.baru.push([nama, warna]);
+  return warna;
+}
+
+function simpanWarnaBaru_(ctx) {
+  if (ctx.baru.length) {
+    ctx.sheet.getRange(ctx.sheet.getLastRow() + 1, 1, ctx.baru.length, 2).setValues(ctx.baru);
+    ctx.baru = [];
+  }
+}
+
+function apiGetColors() {
+  var ctx = warnaMap_();
+  var out = { Koda: '#111827', Andi: '#7c3aed' };
+  for (var k in ctx.map) out[ctx.map[k].nama] = ctx.map[k].warna;
+  return out;
+}
+
 function apiHeartbeat(d) {
   var vid = clean_(d.vid, 40);
   if (!vid) throw new Error('ID pengunjung tidak diisi.');
   var nama = clean_(d.nama || d.name, 30); // kosong = penonton tanpa nama
+  var ctx = warnaMap_();
+  warnaUntuk_(nama, ctx);
+  simpanWarnaBaru_(ctx);
   var sh = sheetOnline_();
   var last = sh.getLastRow();
   var now = new Date();
@@ -214,15 +283,18 @@ function apiGetOnline() {
   if (last < 2) return out;
   var now = new Date().getTime();
   var rows = sh.getRange(2, 1, last - 1, 3).getValues();
+  var ctx = warnaMap_();
   for (var i = rows.length - 1; i >= 0; i--) {
     var t = rows[i][2];
     var ms = (t instanceof Date) ? t.getTime() : Date.parse(String(t));
     if (!ms) { sh.deleteRow(i + 2); continue; }
     if (now - ms > 10 * 60 * 1000) { sh.deleteRow(i + 2); continue; }
     if (now - ms <= 60 * 1000) {
-      out.push({ nama: String(rows[i][1] || ''), viewer: !String(rows[i][1] || '').trim() });
+      var nm = String(rows[i][1] || '');
+      out.push({ nama: nm, viewer: !nm.trim(), warna: warnaUntuk_(nm, ctx) });
     }
   }
+  simpanWarnaBaru_(ctx);
   return out;
 }
 
@@ -240,18 +312,21 @@ function apiGetMessages(roomId) {
   if (last < 2) return [];
   var rows = sh.getRange(2, 1, last - 1, 7).getValues();
   var out = [];
+  var ctx = warnaMap_();
   for (var i = 0; i < rows.length; i++) {
     if (String(rows[i][1]) !== String(roomId)) continue;
     out.push({
       waktu: rows[i][0] ? String(rows[i][0]) : '',
       room: String(rows[i][1]),
       nama: String(rows[i][2]),
+      warna: warnaUntuk_(String(rows[i][2]), ctx),
       teks: String(rows[i][3]),
       fileNama: String(rows[i][4] || ''),
       fileLink: String(rows[i][5] || ''),
       fileJenis: String(rows[i][6] || '')
     });
   }
+  simpanWarnaBaru_(ctx);
   return out.slice(-200);
 }
 
@@ -260,6 +335,9 @@ function apiSendMessage(roomId, nama, teks) {
   nama = clean_(nama, 30) || 'Tamu';
   teks = clean_(teks, 1000);
   if (!teks) throw new Error('Pesan kosong.');
+  var ctx = warnaMap_();
+  warnaUntuk_(nama, ctx);
+  simpanWarnaBaru_(ctx);
   sheetPesan_().appendRow([stamp_(), roomId, nama, teks, '', '', '']);
   return { ok: true };
 }

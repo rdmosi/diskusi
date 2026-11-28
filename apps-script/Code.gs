@@ -95,6 +95,8 @@ function route_(action, d) {
     case 'getColors': return apiGetColors();
     case 'getUsers': return apiGetUsers(d.room || d.roomId || '');
     case 'addMember': return apiAddMember(d.room || d.roomId, d.nama || d.name);
+    case 'removeMember': return apiRemoveMember(d.room || d.roomId, d.nama || d.name);
+    case 'deleteRoom': return apiDeleteRoom(d.room || d.roomId, d.nama || d.name);
     default: throw new Error('Aksi tidak dikenal: ' + action);
   }
 }
@@ -420,6 +422,75 @@ function apiCreateRoom(nama, oleh) {
   cache_().remove('ruang_' + id);
   cache_().remove('rooms_' + oleh.toLowerCase());
   return { id: id, name: nama, privat: true };
+}
+
+// Keluarkan user dari room privat. Hanya Andi dan Koda. Andi/Koda tidak bisa dikeluarkan.
+function apiRemoveMember(roomId, nama) {
+  roomId = clean_(roomId, 40);
+  nama = clean_(nama, 30);
+  if (!roomId || !nama) throw new Error('Room dan nama wajib diisi.');
+  var key = nama.toLowerCase();
+  if (key === 'andi' || key === 'koda') throw new Error('Andi dan Koda tidak bisa dikeluarkan dari room.');
+  var info = ruangInfo_(roomId);
+  if (!info.ada) throw new Error('Ruang tidak ditemukan.');
+  if (!info.privat) throw new Error('Room Umum terbuka untuk semua — tidak ada anggota untuk dikeluarkan.');
+  var sh = sheetAnggota_();
+  var last = sh.getLastRow();
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, 2).getValues();
+    for (var i = rows.length - 1; i >= 0; i--) {
+      if (String(rows[i][0]) === roomId && String(rows[i][1]).toLowerCase() === key) {
+        sh.deleteRow(i + 2);
+      }
+    }
+  }
+  cache_().remove('anggota_' + String(roomId));
+  cache_().remove('rooms_' + key);
+  return { ok: true };
+}
+
+// Hapus room beserta anggotanya dan semua pesannya. Hanya Andi dan Koda.
+// Room Umum tidak bisa dihapus.
+function apiDeleteRoom(roomId, nama) {
+  roomId = clean_(roomId, 40);
+  nama = clean_(nama, 30);
+  var key = nama.toLowerCase();
+  if (key !== 'andi' && key !== 'koda') throw new Error('Hanya Andi dan Koda yang boleh menghapus room.');
+  if (roomId === 'umum') throw new Error('Room Umum tidak bisa dihapus.');
+  var info = ruangInfo_(roomId);
+  if (!info.ada) throw new Error('Ruang tidak ditemukan.');
+  // Hapus baris room dari tab Ruang.
+  var shR = sheetRuang_();
+  var lastR = shR.getLastRow();
+  if (lastR >= 2) {
+    var rowsR = shR.getRange(2, 1, lastR - 1, 1).getValues();
+    for (var i = rowsR.length - 1; i >= 0; i--) {
+      if (String(rowsR[i][0]) === roomId) { shR.deleteRow(i + 2); break; }
+    }
+  }
+  // Hapus anggota room ini dari tab Anggota.
+  var shA = sheetAnggota_();
+  var lastA = shA.getLastRow();
+  if (lastA >= 2) {
+    var rowsA = shA.getRange(2, 1, lastA - 1, 1).getValues();
+    for (var j = rowsA.length - 1; j >= 0; j--) {
+      if (String(rowsA[j][0]) === roomId) shA.deleteRow(j + 2);
+    }
+  }
+  // Hapus semua pesan room ini dari tab Pesan.
+  var shP = sheetPesan_();
+  var lastP = shP.getLastRow();
+  if (lastP >= 2) {
+    var rowsP = shP.getRange(2, 1, lastP - 1, 2).getValues();
+    for (var k = rowsP.length - 1; k >= 0; k--) {
+      if (String(rowsP[k][1]) === roomId) shP.deleteRow(k + 2);
+    }
+  }
+  cache_().remove('ruang_' + roomId);
+  cache_().remove('anggota_' + roomId);
+  cache_().remove('msg_' + roomId);
+  cache_().remove('rooms_' + key);
+  return { ok: true };
 }
 
 // Semua user yang pernah masuk: gabungan nama pengirim pesan + nama online.

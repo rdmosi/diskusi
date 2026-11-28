@@ -21,6 +21,9 @@
   .room { padding: 8px 14px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 14px; }
   .room.active { background: #1f2937; color: #fff; border-color: #1f2937; }
   .room.new { border-style: dashed; color: #4b5563; }
+  .roomwrap { display: inline-flex; gap: 2px; align-items: center; }
+  .roomdel { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; color: #9ca3af; cursor: pointer; font-size: 11px; line-height: 1; flex-shrink: 0; }
+  .roomdel:hover { color: #dc2626; border-color: #dc2626; }
   #status { font-size: 13px; color: #6b7280; margin-bottom: 8px; }
   #status .online { color: #059669; }
   .layout { display: flex; gap: 12px; align-items: flex-start; }
@@ -40,6 +43,8 @@
   .userrow .addbtn { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 16px; line-height: 1; color: #111827; }
   .userrow .addbtn:disabled { opacity: .4; cursor: default; }
   .userrow .addbtn.done { background: #059669; border-color: #059669; color: #fff; }
+  .userrow .addbtn.remove { color: #dc2626; }
+  .userrow .addbtn.remove:hover { border-color: #dc2626; }
   .sideHint { font-size: 12px; color: #9ca3af; margin-top: 6px; line-height: 1.4; }
   .onempty { color: #9ca3af; font-size: 13px; padding: 6px 2px; }
   #msgs { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; min-height: 320px; max-height: 60vh; overflow-y: auto; padding: 12px; }
@@ -249,7 +254,11 @@
   function renderRooms(rooms) {
     roomsSaatIni = rooms;
     roomsEl.innerHTML = '';
+    var saya = namaInput.value.trim().toLowerCase();
+    var bolehHapus = (saya === 'andi' || saya === 'koda');
     rooms.forEach(function (r) {
+      var wrap = document.createElement('span');
+      wrap.className = 'roomwrap';
       var b = document.createElement('button');
       b.className = 'room' + (r.id === roomAktif ? ' active' : '');
       b.textContent = (r.privat ? '🔒 ' : '') + r.name;
@@ -262,7 +271,34 @@
         muatPesan(true);
         muatUsers();
       };
-      roomsEl.appendChild(b);
+      wrap.appendChild(b);
+      // Tombol hapus room (hanya Andi/Koda, bukan room Umum).
+      if (bolehHapus && r.id !== 'umum') {
+        var del = document.createElement('button');
+        del.className = 'roomdel';
+        del.textContent = '✕';
+        del.title = 'Hapus room "' + r.name + '"';
+        del.onclick = function () {
+          if (!confirm('Hapus room "' + r.name + '" beserta semua pesannya? Ini tidak bisa dibatalkan.')) return;
+          function selesaiHapus() {
+            if (roomAktif === r.id) { roomAktif = 'umum'; lastList = []; lastRenderKey = ''; }
+            muatRuang(); muatPesan(true); muatUsers();
+          }
+          api('deleteRoom', { room: r.id, nama: namaInput.value.trim() }, 'POST')
+            .then(selesaiHapus)
+            .catch(function () {
+              // Respons POST Google sering 411 padahal hapus berhasil — verifikasi lewat GET.
+              setTimeout(function () {
+                api('getRooms', { nama: namaInput.value.trim() }).then(function (list) {
+                  var masihAda = list.some(function (x) { return x.id === r.id; });
+                  if (!masihAda) selesaiHapus(); else tampilErr('Gagal menghapus room.');
+                }).catch(function () { tampilErr('Gagal menghapus room.'); });
+              }, 1500);
+            });
+        };
+        wrap.appendChild(del);
+      }
+      roomsEl.appendChild(wrap);
     });
     var nb = document.createElement('button');
     nb.className = 'room new';
@@ -305,21 +341,47 @@
       : 'Room ini terbuka untuk semua. Buat ruang baru (🔒 privat) untuk memilih anggota.';
     var html = '';
     if (!list.length) html = '<div class="onempty">Belum ada user.</div>';
+    var saya = namaInput.value.trim().toLowerCase();
+    var bolehKelola = (saya === 'andi' || saya === 'koda');
     list.forEach(function (u) {
       var done = u.anggota;
+      var kunci = u.nama.toLowerCase();
+      var bisaHapus = done && privat && bolehKelola && kunci !== 'andi' && kunci !== 'koda';
+      var cls = 'addbtn' + (done && !bisaHapus ? ' done' : '') + (bisaHapus ? ' remove' : '');
+      var dis = ((done && !bisaHapus) || !privat) ? ' disabled' : '';
+      var judul = bisaHapus ? 'Keluarkan dari room ini' : (done ? 'Sudah anggota' : (privat ? 'Masukkan ke room ini' : 'Room terbuka untuk semua'));
+      var isi = bisaHapus ? '✕' : (done ? '✓' : '+');
+      var aksi = bisaHapus ? 'hapus' : 'tambah';
       html += '<div class="userrow"><span class="uname">' + esc(u.nama) + '</span>' +
-        '<button class="addbtn' + (done ? ' done' : '') + '" data-nama="' + esc(u.nama) + '"' +
-        (done || !privat ? ' disabled' : '') + ' title="' + (done ? 'Sudah anggota' : (privat ? 'Masukkan ke room ini' : 'Room terbuka untuk semua')) + '">' +
-        (done ? '✓' : '+') + '</button></div>';
+        '<button class="' + cls + '" data-nama="' + esc(u.nama) + '" data-aksi="' + aksi + '"' + dis + ' title="' + judul + '">' + isi + '</button></div>';
     });
     usersEl.innerHTML = html;
     usersEl.querySelectorAll('.addbtn:not(:disabled)').forEach(function (b) {
       b.onclick = function () {
         var nm = b.getAttribute('data-nama');
+        var aksi = b.getAttribute('data-aksi');
         b.disabled = true;
-        api('addMember', { room: roomAktif, nama: nm }, 'POST')
-          .then(function () { muatUsers(); })
-          .catch(function (e) { tampilErr('Gagal menambahkan: ' + e.message); b.disabled = false; });
+        // Respons POST Google sering 411 padahal tulisannya berhasil — verifikasi lewat GET.
+        function cekUlang(anggotaHarusnya, pesanGagal) {
+          setTimeout(function () {
+            api('getUsers', { room: roomAktif }).then(function (list2) {
+              var u2 = list2.filter(function (x) { return x.nama.toLowerCase() === nm.toLowerCase(); })[0];
+              var sudah = !!(u2 && u2.anggota);
+              if (sudah === anggotaHarusnya) muatUsers();
+              else { tampilErr(pesanGagal); b.disabled = false; }
+            }).catch(function () { tampilErr(pesanGagal); b.disabled = false; });
+          }, 1500);
+        }
+        if (aksi === 'hapus') {
+          if (!confirm('Keluarkan "' + nm + '" dari room ini?')) { b.disabled = false; return; }
+          api('removeMember', { room: roomAktif, nama: nm }, 'POST')
+            .then(function () { muatUsers(); })
+            .catch(function () { cekUlang(false, 'Gagal mengeluarkan user.'); });
+        } else {
+          api('addMember', { room: roomAktif, nama: nm }, 'POST')
+            .then(function () { muatUsers(); })
+            .catch(function () { cekUlang(true, 'Gagal menambahkan user.'); });
+        }
       };
     });
   }

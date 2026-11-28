@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruang Diskusi</title>
+<link rel="stylesheet" href="style.css">
+<script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+
+<!-- Layar masuk: tanpa login, isi nama saja -->
+<div id="join-screen" class="join-screen">
+  <div class="join-card">
+    <h1>Ruang Diskusi</h1>
+    <p>Ngobrol bareng lewat teks. Bisa kirim foto, video, dan dokumen.<br>Tanpa daftar, tanpa password.</p>
+    <input id="name-input" type="text" maxlength="30" placeholder="Tulis namamu..." autocomplete="off">
+    <button id="join-btn">Gabung Diskusi</button>
+  </div>
+</div>
+
+<!-- Aplikasi -->
+<div id="app" class="app hidden">
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <h2>Ruang Diskusi</h2>
+      <span id="my-name" class="my-name"></span>
+    </div>
+    <div id="room-list" class="room-list"></div>
+    <div class="room-create">
+      <input id="room-input" type="text" maxlength="40" placeholder="Ruang baru...">
+      <button id="room-btn">+ Buat</button>
+    </div>
+  </aside>
+
+  <main class="chat">
+    <header class="chat-head">
+      <h2 id="room-title">Umum</h2>
+      <span id="online-count" class="online-count"></span>
+    </header>
+    <div id="messages" class="messages"></div>
+    <div class="composer">
+      <label class="attach-btn" title="Lampirkan foto, video, atau dokumen">📎
+        <input id="file-input" type="file" hidden>
+      </label>
+      <input id="text-input" type="text" maxlength="1000" placeholder="Tulis pesan..." autocomplete="off">
+      <button id="send-btn">Kirim</button>
+    </div>
+    <div id="upload-status" class="upload-status"></div>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

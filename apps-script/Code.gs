@@ -626,7 +626,7 @@ function apiGetMessages(roomId, nama) {
 function apiSendMessage(roomId, nama, teks, balas) {
   roomId = clean_(roomId, 40);
   nama = clean_(nama, 30) || 'Tamu';
-  teks = clean_(teks, 1000);
+  teks = teksBaris_(teks);
   if (!teks) throw new Error('Pesan kosong.');
   var ctx = warnaMap_();
   warnaUntuk_(nama, ctx);
@@ -634,6 +634,14 @@ function apiSendMessage(roomId, nama, teks, balas) {
   sheetPesan_().appendRow([stamp_(), roomId, nama, teks, '', '', '', balasKe_(balas)]);
   cache_().remove('msg_' + String(roomId));
   return { ok: true };
+}
+
+// Normalisasi teks pesan: JAGA baris baru (\n) supaya pesan tampil seperti yang
+// diketik user — clean_() lama mengubah \n jadi spasi sehingga pesan yang diketik
+// dua baris tampil memanjang satu baris, dan pencocokan pesan pending jadi gagal
+// (pesan sudah terkirim tapi tetap tampil "Mengirim...").
+function teksBaris_(teks) {
+  return String(teks || '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1000);
 }
 
 // Normalisasi balasan: terima objek atau string JSON {nama, waktu, teks, fileNama},
@@ -656,7 +664,7 @@ function balasKe_(balas) {
 function apiUploadFile(data) {
   var roomId = clean_(data.room, 40);
   var nama = clean_(data.nama, 30) || 'Tamu';
-  var teks = clean_(data.teks, 1000);
+  var teks = teksBaris_(data.teks);
   var fileName = String(data.fileName || '').replace(/[^a-zA-Z0-9._-]+/g, '_').slice(-80);
   if (!fileName) throw new Error('Nama file tidak valid.');
   var ext = fileName.split('.').pop().toLowerCase();

@@ -498,6 +498,11 @@
     renderPesan(lastList.concat(pending));
   }
 
+  // Samakan teks sebelum dibandingkan: spasi/baris baru berlebih dianggap sama,
+  // supaya pesan pending terhapus begitu versi server-nya muncul (dulu perbandingan
+  // persis gagal kalau teks mengandung baris baru — pending nyangkut "Mengirim...").
+  function samakan(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+
   function muatPesan(paksa) {
     if (memuat) return;
     memuat = true;
@@ -507,7 +512,11 @@
         lastList = list;
         // Hapus pesan pending yang sudah muncul di server.
         pending = pending.filter(function (p) {
-          return !list.some(function (m) { return m.nama === p.nama && m.teks === p.teks; });
+          return !list.some(function (m) {
+            if (m.nama !== p.nama) return false;
+            if (p.fileNama && m.fileNama === p.fileNama) return true;
+            return samakan(m.teks) === samakan(p.teks);
+          });
         });
         updateStatus();
         renderSemua();
@@ -536,7 +545,7 @@
     kirimBtn.textContent = 'Mengirim...';
     // Tampilkan langsung (optimistis) supaya tidak terasa delay.
     var itemPending = f
-      ? { nama: nama, teks: '📎 ' + f.name + ' — mengunggah...', pending: true, balas: replyTarget }
+      ? { nama: nama, teks: '📎 ' + f.name + ' — mengunggah...', pending: true, balas: replyTarget, fileNama: f.name }
       : { nama: nama, teks: teks, pending: true, balas: replyTarget };
     pending.push(itemPending);
     renderSemua();
@@ -565,7 +574,7 @@
           api('getMessages', { room: roomAktif, nama: namaInput.value.trim() }).then(function (list) {
             var ada = list.some(function (m) {
               if (f) return m.nama === nama && m.fileNama === f.name;
-              return m.nama === nama && m.teks === teks;
+              return m.nama === nama && samakan(m.teks) === samakan(teks);
             });
             if (ada) selesai(); else gagal(err);
           }).catch(function () { gagal(err); });

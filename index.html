@@ -57,6 +57,15 @@
   .msg img { max-width: 100%; border-radius: 10px; margin-top: 6px; }
   .msg video { max-width: 100%; border-radius: 10px; margin-top: 6px; }
   .msg a.filelink { display: inline-block; margin-top: 6px; color: #2563eb; font-size: 14px; }
+  .quote { border-left: 3px solid #d1d5db; background: #f9fafb; border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; font-size: 13px; color: #4b5563; }
+  .quote b { display: block; font-size: 12px; margin-bottom: 1px; }
+  .quote span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .msg .replybtn { background: none; border: none; color: #9ca3af; font-size: 12px; cursor: pointer; padding: 2px 0 0; }
+  .msg .replybtn:hover { color: #111827; }
+  .replybar { display: none; background: #f9fafb; border: 1px solid #e5e7eb; border-left: 3px solid #1f2937; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 13px; color: #4b5563; }
+  .replybar.show { display: flex; gap: 8px; align-items: center; }
+  .replybar .rb-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .replybar .rb-x { background: none; border: none; cursor: pointer; color: #6b7280; font-size: 14px; flex-shrink: 0; }
   .empty { color: #9ca3af; text-align: center; padding: 40px 0; font-size: 14px; }
   .composer { margin-top: 12px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px; }
   .composer textarea { width: 100%; border: 1px solid #d1d5db; border-radius: 10px; padding: 10px 12px; font-size: 15px; font-family: inherit; resize: vertical; min-height: 44px; }
@@ -107,6 +116,7 @@
     <div class="maincol">
       <div id="msgs"><div class="empty">Memuat pesan...</div></div>
       <div class="composer">
+        <div class="replybar" id="replybar"><span class="rb-text" id="replybarText"></span><button class="rb-x" id="replybarX" type="button" title="Batal membalas">✕</button></div>
         <textarea id="teks" rows="2" maxlength="1000" placeholder="Tulis pesan..."></textarea>
         <div class="row">
           <label class="filelabel">📎 <span id="filelabel">Lampirkan file (maks 10 MB)</span>
@@ -144,6 +154,10 @@
   var lastOnline = { orang: 0, penonton: 0 };
   var lastRenderKey = '';
   var memuat = false;
+  var replyTarget = null; // pesan yang sedang dibalas {nama, waktu, teks, fileNama}
+  var listTerkirim = []; // daftar pesan yang sedang tampil (untuk tombol Balas)
+  var replybarEl = document.getElementById('replybar');
+  var replybarTextEl = document.getElementById('replybarText');
 
   // ID unik per browser (tetap walau tanpa nama) — dipakai heartbeat kehadiran.
   var vid = localStorage.getItem('rd_vid');
@@ -386,15 +400,43 @@
     });
   }
 
+  function potong(s, n) {
+    s = String(s || '');
+    return s.length > n ? s.slice(0, n) + '…' : s;
+  }
+
+  // Balas pesan: tampilkan bar kutipan di atas kolom tulis.
+  function setReply(m) {
+    replyTarget = { nama: m.nama, waktu: m.waktu, teks: m.teks, fileNama: m.fileNama };
+    replybarTextEl.textContent = 'Membalas ' + m.nama + ': ' + (m.teks ? potong(m.teks, 80) : (m.fileNama ? '📎 ' + m.fileNama : ''));
+    replybarEl.classList.add('show');
+    teksEl.focus();
+  }
+
+  function clearReply() {
+    replyTarget = null;
+    replybarEl.classList.remove('show');
+  }
+
+  document.getElementById('replybarX').addEventListener('click', clearReply);
+
   function renderPesan(list) {
+    listTerkirim = list;
     if (!list.length) {
       msgsEl.innerHTML = '<div class="empty">Belum ada pesan di ruang ini. Jadilah yang pertama!</div>';
       return;
     }
+    // Peta warna tiap nama (untuk nama pengirim kutipan).
+    var warnaUser = {};
+    list.forEach(function (m) { if (m.nama && m.warna) warnaUser[m.nama] = m.warna; });
     var html = '';
-    list.forEach(function (m) {
+    list.forEach(function (m, idx) {
       html += '<div class="msg' + (m.pending ? ' pending' : '') + '"><div class="meta"><b style="color:' + esc(m.warna || '#111827') + '">' + esc(m.nama) + '</b> &middot; ' +
         (m.pending ? 'Mengirim...' : esc(formatWaktu(m.waktu))) + '</div>';
+      if (m.balas) {
+        var isiKutip = m.balas.teks ? esc(potong(m.balas.teks, 120)) : (m.balas.fileNama ? '📎 ' + esc(m.balas.fileNama) : '');
+        html += '<div class="quote"><b style="color:' + esc(warnaUser[m.balas.nama] || '#111827') + '">' + esc(m.balas.nama || '') + '</b><span>' + isiKutip + '</span></div>';
+      }
       if (m.teks) html += '<div class="text">' + esc(m.teks) + '</div>';
       if (m.fileLink) {
         if (m.fileJenis === 'image') {
@@ -406,10 +448,17 @@
           html += '<a class="filelink" href="' + esc(m.fileLink) + '" target="_blank" rel="noopener">📄 ' + esc(m.fileNama) + '</a>';
         }
       }
+      if (!m.pending) html += '<button class="replybtn" data-i="' + idx + '" type="button">↩ Balas</button>';
       html += '</div>';
     });
     var dekatBawah = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 120;
     msgsEl.innerHTML = html;
+    msgsEl.querySelectorAll('.replybtn').forEach(function (b) {
+      b.onclick = function () {
+        var m = listTerkirim[parseInt(b.getAttribute('data-i'), 10)];
+        if (m) setReply(m);
+      };
+    });
     if (dekatBawah || lastRenderKey === '') msgsEl.scrollTop = msgsEl.scrollHeight;
   }
 
@@ -459,8 +508,8 @@
     kirimBtn.textContent = 'Mengirim...';
     // Tampilkan langsung (optimistis) supaya tidak terasa delay.
     var itemPending = f
-      ? { nama: nama, teks: '📎 ' + f.name + ' — mengunggah...', pending: true }
-      : { nama: nama, teks: teks, pending: true };
+      ? { nama: nama, teks: '📎 ' + f.name + ' — mengunggah...', pending: true, balas: replyTarget }
+      : { nama: nama, teks: teks, pending: true, balas: replyTarget };
     pending.push(itemPending);
     renderSemua();
     function selesai() {
@@ -469,6 +518,7 @@
       teksEl.value = '';
       fileEl.value = '';
       fileLabel.textContent = 'Lampirkan file (maks 10 MB)';
+      clearReply();
       muatPesan(true);
     }
     function gagal(err) {
@@ -498,12 +548,16 @@
       var reader = new FileReader();
       reader.onload = function (e) {
         var base64 = String(e.target.result).split(',')[1];
-        kirimDenganVerifikasi(api('uploadFile', { room: roomAktif, nama: nama, teks: teks, fileName: f.name, mimeType: f.type, base64: base64 }, 'POST'));
+        var dataUp = { room: roomAktif, nama: nama, teks: teks, fileName: f.name, mimeType: f.type, base64: base64 };
+        if (replyTarget) dataUp.balas = JSON.stringify(replyTarget);
+        kirimDenganVerifikasi(api('uploadFile', dataUp, 'POST'));
       };
       reader.onerror = function () { tampilErr('Gagal membaca file.'); kirimBtn.disabled = false; kirimBtn.textContent = 'Kirim'; };
       reader.readAsDataURL(f);
     } else {
-      kirimDenganVerifikasi(api('sendMessage', { room: roomAktif, nama: nama, teks: teks }, 'POST'));
+      var dataKirim = { room: roomAktif, nama: nama, teks: teks };
+      if (replyTarget) dataKirim.balas = JSON.stringify(replyTarget);
+      kirimDenganVerifikasi(api('sendMessage', dataKirim, 'POST'));
     }
   });
 

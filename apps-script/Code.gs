@@ -88,7 +88,7 @@ function route_(action, d) {
     case 'getRooms': return apiGetRooms(d.nama || d.name);
     case 'createRoom': return apiCreateRoom(d.nama || d.name, d.oleh || d.creator);
     case 'getMessages': return apiGetMessages(d.room || d.roomId || 'umum', d.nama || d.name);
-    case 'sendMessage': return apiSendMessage(d.room || d.roomId, d.nama || d.name, d.teks || d.text);
+    case 'sendMessage': return apiSendMessage(d.room || d.roomId, d.nama || d.name, d.teks || d.text, d.balas);
     case 'uploadFile': return apiUploadFile(d);
     case 'heartbeat': return apiHeartbeat(d);
     case 'getOnline': return apiGetOnline();
@@ -117,7 +117,7 @@ function setup_() {
     pesan.setName('Pesan');
   }
   if (pesan.getLastRow() === 0) {
-    pesan.appendRow(['Waktu', 'Room', 'Nama', 'Teks', 'File_Nama', 'File_Link', 'File_Jenis']);
+    pesan.appendRow(['Waktu', 'Room', 'Nama', 'Teks', 'File_Nama', 'File_Link', 'File_Jenis', 'Balas_Ke']);
   }
   var ruang = ss.getSheetByName('Ruang');
   if (!ruang) {
@@ -563,11 +563,14 @@ function apiGetMessages(roomId, nama) {
   var sh = sheetPesan_();
   var last = sh.getLastRow();
   if (last < 2) return [];
-  var rows = sh.getRange(2, 1, last - 1, 7).getValues();
+  var rows = sh.getRange(2, 1, last - 1, 8).getValues();
   var out = [];
   var ctx = warnaMap_();
   for (var i = 0; i < rows.length; i++) {
     if (String(rows[i][1]) !== String(roomId)) continue;
+    var balas = null;
+    var balasRaw = String(rows[i][7] || '');
+    if (balasRaw) { try { balas = JSON.parse(balasRaw); } catch (e) { balas = null; } }
     out.push({
       waktu: rows[i][0] ? String(rows[i][0]) : '',
       room: String(rows[i][1]),
@@ -576,7 +579,8 @@ function apiGetMessages(roomId, nama) {
       teks: String(rows[i][3]),
       fileNama: String(rows[i][4] || ''),
       fileLink: String(rows[i][5] || ''),
-      fileJenis: String(rows[i][6] || '')
+      fileJenis: String(rows[i][6] || ''),
+      balas: balas
     });
   }
   simpanWarnaBaru_(ctx);
@@ -585,7 +589,7 @@ function apiGetMessages(roomId, nama) {
   return out;
 }
 
-function apiSendMessage(roomId, nama, teks) {
+function apiSendMessage(roomId, nama, teks, balas) {
   roomId = clean_(roomId, 40);
   nama = clean_(nama, 30) || 'Tamu';
   teks = clean_(teks, 1000);
@@ -593,9 +597,26 @@ function apiSendMessage(roomId, nama, teks) {
   var ctx = warnaMap_();
   warnaUntuk_(nama, ctx);
   simpanWarnaBaru_(ctx);
-  sheetPesan_().appendRow([stamp_(), roomId, nama, teks, '', '', '']);
+  sheetPesan_().appendRow([stamp_(), roomId, nama, teks, '', '', '', balasKe_(balas)]);
   cache_().remove('msg_' + String(roomId));
   return { ok: true };
+}
+
+// Normalisasi balasan: terima objek atau string JSON {nama, waktu, teks, fileNama},
+// simpan sebagai string JSON (maks 500 karakter) di kolom Balas_Ke.
+function balasKe_(balas) {
+  if (!balas) return '';
+  var o = balas;
+  if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { return ''; } }
+  if (!o || typeof o !== 'object') return '';
+  var r = {
+    nama: clean_(o.nama, 30),
+    waktu: clean_(o.waktu, 30),
+    teks: clean_(o.teks, 200),
+    fileNama: clean_(o.fileNama, 80)
+  };
+  if (!r.nama && !r.teks && !r.fileNama) return '';
+  return JSON.stringify(r).slice(0, 500);
 }
 
 function apiUploadFile(data) {
@@ -615,7 +636,7 @@ function apiUploadFile(data) {
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   var link = 'https://drive.google.com/file/d/' + file.getId() + '/view';
   var jenis = fileKind_(fileName);
-  sheetPesan_().appendRow([stamp_(), roomId, nama, teks, fileName, link, jenis]);
+  sheetPesan_().appendRow([stamp_(), roomId, nama, teks, fileName, link, jenis, balasKe_(data.balas)]);
   cache_().remove('msg_' + String(roomId));
   return { ok: true, fileId: file.getId(), link: link, jenis: jenis };
 }

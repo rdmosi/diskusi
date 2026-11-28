@@ -191,6 +191,7 @@
   .attachwrap { position: relative; flex-shrink: 0; }
   .attachbtn { width: 46px; height: 46px; border-radius: 50%; border: none; background: #ffffff; color: #54656f; font-size: 24px; line-height: 1; cursor: pointer; transition: transform .15s, background .15s; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .attachbtn.open { transform: rotate(45deg); background: #00a884; }
+  .gifbtn { font-size: 13px; font-weight: 700; letter-spacing: .5px; color: #00a884; }
   .attachmenu { position: absolute; bottom: 48px; left: 0; background: #ffffff; border: 1px solid #d1d7db; border-radius: 12px; padding: 6px; min-width: 180px; display: none; box-shadow: 0 4px 16px rgba(0,0,0,.4); z-index: 20; }
   .attachmenu.open { display: block; }
   .attachmenu button { display: block; width: 100%; text-align: left; background: none; border: none; color: #111b21; font-size: 15px; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
@@ -347,12 +348,16 @@
             <button class="attachbtn" id="attachBtn" type="button" title="Lampirkan">+</button>
             <div class="attachmenu" id="attachMenu">
               <button type="button" data-kind="media">📷 Foto / Video</button>
+              <button type="button" data-kind="gif">🎞️ GIF</button>
               <button type="button" data-kind="doc">📄 Dokumen</button>
             </div>
           </div>
           <div class="attachwrap">
             <button class="attachbtn" id="emojiBtn" type="button" title="Emoticon">😊</button>
             <div class="emojipanel" id="emojiPanel"><div class="egrid" id="emojiGrid"></div></div>
+          </div>
+          <div class="attachwrap">
+            <button class="attachbtn gifbtn" id="gifBtn" type="button" title="Kirim GIF">GIF</button>
           </div>
           <textarea id="teks" rows="1" maxlength="1000" placeholder="Tulis pesan..."></textarea>
           <button class="send" id="kirim" title="Kirim" aria-label="Kirim"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg></button>
@@ -1140,8 +1145,18 @@
       if (m.teks) html += '<div class="text">' + linkify(m.teks) + '</div>';
       if (m.fileLink) {
         if (m.fileJenis === 'image') {
-          html += '<a href="' + esc(m.fileLink) + '" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=' +
-            esc(m.fileLink.split('/d/')[1].split('/')[0]) + '&sz=w800" alt="' + esc(m.fileNama) + '"></a>';
+          var fid = '';
+          try { fid = m.fileLink.split('/d/')[1].split('/')[0]; } catch (e) { fid = ''; }
+          var srcImg;
+          if (fid) {
+            // GIF harus pakai URL langsung (bukan thumbnail) supaya animasinya jalan — thumbnail Drive itu statis.
+            srcImg = /\.gif$/i.test(m.fileNama || '')
+              ? 'https://drive.google.com/uc?export=view&id=' + fid
+              : 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w800';
+          } else {
+            srcImg = m.fileLink;
+          }
+          html += '<a href="' + esc(m.fileLink) + '" target="_blank" rel="noopener"><img src="' + esc(srcImg) + '" alt="' + esc(m.fileNama) + '"></a>';
         } else if (m.fileJenis === 'video') {
           html += '<a class="filelink" href="' + esc(m.fileLink) + '" target="_blank" rel="noopener">▶ ' + esc(m.fileNama) + '</a>';
         } else {
@@ -1709,13 +1724,20 @@
   });
   attachMenu.querySelectorAll('button').forEach(function (b) {
     b.addEventListener('click', function () {
-      fileEl.accept = b.getAttribute('data-kind') === 'media'
-        ? 'image/*,video/*'
+      var kind = b.getAttribute('data-kind');
+      fileEl.accept = kind === 'media' ? 'image/*,video/*'
+        : kind === 'gif' ? '.gif,image/gif'
         : '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip';
       attachMenu.classList.remove('open');
       attachBtn.classList.remove('open');
       fileEl.click();
     });
+  });
+  // Tombol GIF (V74): buka pemilih file khusus GIF — GIF yang dikirim tampil beranimasi di room.
+  var gifBtn = document.getElementById('gifBtn');
+  gifBtn.addEventListener('click', function () {
+    fileEl.accept = '.gif,image/gif';
+    fileEl.click();
   });
   // Panel emoticon (V60): ketuk 😊 lalu ketuk emotnya — disisipkan di posisi
   // kursor pada kolom chat. Panel tetap terbuka supaya bisa pilih beberapa.

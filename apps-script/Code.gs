@@ -1,0 +1,149 @@
+// Ruang Diskusi — backend Google Apps Script (tanpa hosting).
+// Data pesan tersimpan di Google Sheet, file upload tersimpan di folder Google Drive.
+// Deploy sebagai Web App: Execute as = Me, Access = Anyone.
+
+var SHEET_ID = '1cWqkdIvbg6QOi-8OOBSWW89rebI08YUp_ooq57BPJSE';
+var FOLDER_ID = '11W-AnEIDQEeawHQy-LYkipreVhtyIr8d';
+var MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+var ALLOWED_EXT = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'webm', 'mov',
+  'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'zip'];
+
+function doGet() {
+  return HtmlService.createHtmlOutputFromFile('index')
+    .setTitle('Ruang Diskusi')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function setup_() {
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+  var pesan = ss.getSheetByName('Pesan');
+  if (!pesan) {
+    pesan = ss.getSheets()[0];
+    pesan.setName('Pesan');
+  }
+  if (pesan.getLastRow() === 0) {
+    pesan.appendRow(['Waktu', 'Room', 'Nama', 'Teks', 'File_Nama', 'File_Link', 'File_Jenis']);
+  }
+  var ruang = ss.getSheetByName('Ruang');
+  if (!ruang) {
+    ruang = ss.insertSheet('Ruang');
+    ruang.appendRow(['ID', 'Nama', 'Dibuat']);
+  }
+  var ids = ruang.getRange(1, 1, Math.max(ruang.getLastRow(), 1), 1).getValues();
+  var adaUmum = false;
+  for (var i = 0; i < ids.length; i++) {
+    if (ids[i][0] === 'umum') { adaUmum = true; break; }
+  }
+  if (!adaUmum) {
+    ruang.appendRow(['umum', 'Umum', new Date()]);
+  }
+  // Hapus Sheet1 bawaan kalau masih ada dan kosong
+  var sheet1 = ss.getSheetByName('Sheet1');
+  if (sheet1 && sheet1.getLastRow() === 0 && ss.getSheets().length > 2) {
+    ss.deleteSheet(sheet1);
+  }
+}
+
+function sheetPesan_() {
+  setup_();
+  return SpreadsheetApp.openById(SHEET_ID).getSheetByName('Pesan');
+}
+
+function sheetRuang_() {
+  setup_();
+  return SpreadsheetApp.openById(SHEET_ID).getSheetByName('Ruang');
+}
+
+function stamp_() {
+  return Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss');
+}
+
+function clean_(s, max) {
+  s = String(s || '').replace(/[\r\n]+/g, ' ').trim();
+  return s.slice(0, max);
+}
+
+function fileKind_(name) {
+  var ext = String(name || '').split('.').pop().toLowerCase();
+  if (['jpg', 'jpeg', 'png', 'gif', 'webp'].indexOf(ext) >= 0) return 'image';
+  if (['mp4', 'webm', 'mov'].indexOf(ext) >= 0) return 'video';
+  return 'doc';
+}
+
+// ---------- API (dipanggil dari halaman via google.script.run) ----------
+
+function apiPing() {
+  setup_();
+  return { ok: true, waktu: stamp_() };
+}
+
+function apiGetRooms() {
+  var sh = sheetRuang_();
+  var rows = sh.getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < rows.length; i++) {
+    if (rows[i][0]) out.push({ id: String(rows[i][0]), name: String(rows[i][1]) });
+  }
+  if (!out.length) out.push({ id: 'umum', name: 'Umum' });
+  return out;
+}
+
+function apiCreateRoom(nama) {
+  nama = clean_(nama, 40);
+  if (!nama) throw new Error('Nama ruang wajib diisi.');
+  var id = 'r' + new Date().getTime().toString(36);
+  sheetRuang_().appendRow([id, nama, new Date()]);
+  return { id: id, name: nama };
+}
+
+function apiGetMessages(roomId) {
+  var sh = sheetPesan_();
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var rows = sh.getRange(2, 1, last - 1, 7).getValues();
+  var out = [];
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][1]) !== String(roomId)) continue;
+    out.push({
+      waktu: rows[i][0] ? String(rows[i][0]) : '',
+      room: String(rows[i][1]),
+      nama: String(rows[i][2]),
+      teks: String(rows[i][3]),
+      fileNama: String(rows[i][4] || ''),
+      fileLink: String(rows[i][5] || ''),
+      fileJenis: String(rows[i][6] || '')
+    });
+  }
+  return out.slice(-200);
+}
+
+function apiSendMessage(roomId, nama, teks) {
+  roomId = clean_(roomId, 40);
+  nama = clean_(nama, 30) || 'Tamu';
+  teks = clean_(teks, 1000);
+  if (!teks) throw new Error('Pesan kosong.');
+  sheetPesan_().appendRow([stamp_(), roomId, nama, teks, '', '', '']);
+  return { ok: true };
+}
+
+function apiUploadFile(data) {
+  var roomId = clean_(data.room, 40);
+  var nama = clean_(data.nama, 30) || 'Tamu';
+  var teks = clean_(data.teks, 1000);
+  var fileName = String(data.fileName || '').replace(/[^a-zA-Z0-9._-]+/g, '_').slice(-80);
+  if (!fileName) throw new Error('Nama file tidak valid.');
+  var ext = fileName.split('.').pop().toLowerCase();
+  if (ALLOWED_EXT.indexOf(ext) < 0) throw new Error('Jenis file tidak didukung.');
+  var bytes = Utilities.base64Decode(data.base64);
+  if (bytes.length > MAX_FILE_BYTES) throw new Error('File maksimal 10 MB.');
+  var blob = Utilities.newBlob(bytes, data.mimeType || 'application/octet-stream', fileName);
+  var folder = DriveApp.getFolderById(FOLDER_ID);
+  var file = folder.createFile(blob);
+  // Supaya pengunjung bisa melihat file-nya, bagikan sebagai "siapa saja yang punya link"
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  var link = 'https://drive.google.com/file/d/' + file.getId() + '/view';
+  var jenis = fileKind_(fileName);
+  sheetPesan_().appendRow([stamp_(), roomId, nama, teks, fileName, link, jenis]);
+  return { ok: true, fileId: file.getId(), link: link, jenis: jenis };
+}

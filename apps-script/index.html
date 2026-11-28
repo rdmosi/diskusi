@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruang Diskusi</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f3f4f6; color: #111827; }
+  header { background: #1f2937; color: #fff; padding: 14px 16px; }
+  header h1 { font-size: 20px; }
+  header p { font-size: 13px; opacity: .8; margin-top: 2px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 12px; }
+  .namebar { display: flex; gap: 8px; margin-bottom: 12px; }
+  .namebar input { flex: 1; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 15px; }
+  .rooms { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .room { padding: 8px 14px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 14px; }
+  .room.active { background: #1f2937; color: #fff; border-color: #1f2937; }
+  .room.new { border-style: dashed; color: #4b5563; }
+  #status { font-size: 13px; color: #6b7280; margin-bottom: 8px; }
+  #status .online { color: #059669; }
+  #msgs { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; min-height: 320px; max-height: 60vh; overflow-y: auto; padding: 12px; }
+  .msg { padding: 8px 4px; border-bottom: 1px solid #f3f4f6; }
+  .msg:last-child { border-bottom: none; }
+  .msg .meta { font-size: 12px; color: #6b7280; margin-bottom: 2px; }
+  .msg .meta b { color: #111827; font-size: 14px; }
+  .msg .text { font-size: 15px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .msg img { max-width: 100%; border-radius: 10px; margin-top: 6px; }
+  .msg video { max-width: 100%; border-radius: 10px; margin-top: 6px; }
+  .msg a.filelink { display: inline-block; margin-top: 6px; color: #2563eb; font-size: 14px; }
+  .empty { color: #9ca3af; text-align: center; padding: 40px 0; font-size: 14px; }
+  .composer { margin-top: 12px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px; }
+  .composer textarea { width: 100%; border: 1px solid #d1d5db; border-radius: 10px; padding: 10px 12px; font-size: 15px; font-family: inherit; resize: vertical; min-height: 44px; }
+  .composer .row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+  .composer .filelabel { font-size: 14px; color: #4b5563; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
+  .composer button.send { margin-left: auto; background: #1f2937; color: #fff; border: none; border-radius: 10px; padding: 10px 20px; font-size: 15px; cursor: pointer; }
+  .composer button.send:disabled { opacity: .5; cursor: wait; }
+  #err { color: #dc2626; font-size: 13px; margin-top: 8px; min-height: 16px; }
+  footer { text-align: center; color: #9ca3af; font-size: 12px; padding: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ruang Diskusi</h1>
+  <p>Diskusi via teks, kirim foto, video, dan dokumen. Tanpa login, cukup isi nama.</p>
+</header>
+<div class="wrap">
+  <div class="namebar">
+    <input id="nama" type="text" maxlength="30" placeholder="Nama kamu..." autocomplete="off">
+  </div>
+  <div class="rooms" id="rooms"></div>
+  <div id="status">Memuat...</div>
+  <div id="msgs"><div class="empty">Memuat pesan...</div></div>
+  <div class="composer">
+    <textarea id="teks" rows="2" maxlength="1000" placeholder="Tulis pesan..."></textarea>
+    <div class="row">
+      <label class="filelabel">📎 <span id="filelabel">Lampirkan file (maks 10 MB)</span>
+        <input id="file" type="file" hidden>
+      </label>
+      <button class="send" id="kirim">Kirim</button>
+    </div>
+    <div id="err"></div>
+  </div>
+</div>
+<footer>Disimpan di Google Drive &middot; Ruang Diskusi</footer>
+
+<script>
+  var roomAktif = 'umum';
+  var namaInput = document.getElementById('nama');
+  var roomsEl = document.getElementById('rooms');
+  var msgsEl = document.getElementById('msgs');
+  var statusEl = document.getElementById('status');
+  var teksEl = document.getElementById('teks');
+  var fileEl = document.getElementById('file');
+  var fileLabel = document.getElementById('filelabel');
+  var errEl = document.getElementById('err');
+  var kirimBtn = document.getElementById('kirim');
+  var lastCount = -1;
+  var memuat = false;
+
+  namaInput.value = localStorage.getItem('rd_nama') || '';
+  namaInput.addEventListener('change', function () {
+    localStorage.setItem('rd_nama', namaInput.value.trim());
+  });
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function tampilErr(pesan) {
+    errEl.textContent = pesan || '';
+  }
+
+  function renderRooms(rooms) {
+    roomsEl.innerHTML = '';
+    rooms.forEach(function (r) {
+      var b = document.createElement('button');
+      b.className = 'room' + (r.id === roomAktif ? ' active' : '');
+      b.textContent = r.name;
+      b.onclick = function () { roomAktif = r.id; lastCount = -1; renderRooms(rooms); muatPesan(true); };
+      roomsEl.appendChild(b);
+    });
+    var nb = document.createElement('button');
+    nb.className = 'room new';
+    nb.textContent = '+ Ruang baru';
+    nb.onclick = function () {
+      var nama = prompt('Nama ruang baru:');
+      if (!nama) return;
+      google.script.run
+        .withSuccessHandler(function (r) { roomAktif = r.id; muatRuang(); lastCount = -1; muatPesan(true); })
+        .withFailureHandler(function (e) { tampilErr('Gagal membuat ruang: ' + e.message); })
+        .apiCreateRoom(nama);
+    };
+    roomsEl.appendChild(nb);
+  }
+
+  function muatRuang() {
+    google.script.run
+      .withSuccessHandler(renderRooms)
+      .withFailureHandler(function (e) { statusEl.textContent = 'Gagal memuat ruang: ' + e.message; })
+      .apiGetRooms();
+  }
+
+  function renderPesan(list) {
+    if (!list.length) {
+      msgsEl.innerHTML = '<div class="empty">Belum ada pesan di ruang ini. Jadilah yang pertama!</div>';
+      return;
+    }
+    var html = '';
+    list.forEach(function (m) {
+      html += '<div class="msg"><div class="meta"><b>' + esc(m.nama) + '</b> &middot; ' + esc(m.waktu) + '</div>';
+      if (m.teks) html += '<div class="text">' + esc(m.teks) + '</div>';
+      if (m.fileLink) {
+        if (m.fileJenis === 'image') {
+          html += '<a href="' + esc(m.fileLink) + '" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=' +
+            esc(m.fileLink.split('/d/')[1].split('/')[0]) + '&sz=w800" alt="' + esc(m.fileNama) + '"></a>';
+        } else if (m.fileJenis === 'video') {
+          html += '<a class="filelink" href="' + esc(m.fileLink) + '" target="_blank" rel="noopener">▶ ' + esc(m.fileNama) + '</a>';
+        } else {
+          html += '<a class="filelink" href="' + esc(m.fileLink) + '" target="_blank" rel="noopener">📄 ' + esc(m.fileNama) + '</a>';
+        }
+      }
+      html += '</div>';
+    });
+    var dekatBawah = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 120;
+    msgsEl.innerHTML = html;
+    if (dekatBawah || lastCount === -1) msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+
+  function muatPesan(paksa) {
+    if (memuat) return;
+    memuat = true;
+    google.script.run
+      .withSuccessHandler(function (list) {
+        memuat = false;
+        statusEl.innerHTML = '<span class="online">● Online</span> &middot; ' + list.length + ' pesan';
+        if (paksa || list.length !== lastCount) {
+          renderPesan(list);
+          lastCount = list.length;
+        }
+      })
+      .withFailureHandler(function (e) {
+        memuat = false;
+        statusEl.textContent = 'Gagal memuat pesan: ' + e.message;
+      })
+      .apiGetMessages(roomAktif);
+  }
+
+  fileEl.addEventListener('change', function () {
+    var f = fileEl.files[0];
+    fileLabel.textContent = f ? f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)' : 'Lampirkan file (maks 10 MB)';
+  });
+
+  kirimBtn.addEventListener('click', function () {
+    var nama = namaInput.value.trim();
+    if (!nama) { tampilErr('Isi nama dulu ya.'); namaInput.focus(); return; }
+    localStorage.setItem('rd_nama', nama);
+    var teks = teksEl.value.trim();
+    var f = fileEl.files[0];
+    if (!teks && !f) { tampilErr('Tulis pesan atau lampirkan file.'); return; }
+    if (f && f.size > 10 * 1024 * 1024) { tampilErr('File maksimal 10 MB.'); return; }
+    tampilErr('');
+    kirimBtn.disabled = true;
+    kirimBtn.textContent = 'Mengirim...';
+    function selesai() {
+      kirimBtn.disabled = false;
+      kirimBtn.textContent = 'Kirim';
+      teksEl.value = '';
+      fileEl.value = '';
+      fileLabel.textContent = 'Lampirkan file (maks 10 MB)';
+      lastCount = -1;
+      muatPesan(true);
+    }
+    if (f) {
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        var base64 = String(e.target.result).split(',')[1];
+        google.script.run
+          .withSuccessHandler(selesai)
+          .withFailureHandler(function (err) { tampilErr('Gagal mengirim: ' + err.message); kirimBtn.disabled = false; kirimBtn.textContent = 'Kirim'; })
+          .apiUploadFile({ room: roomAktif, nama: nama, teks: teks, fileName: f.name, mimeType: f.type, base64: base64 });
+      };
+      reader.onerror = function () { tampilErr('Gagal membaca file.'); kirimBtn.disabled = false; kirimBtn.textContent = 'Kirim'; };
+      reader.readAsDataURL(f);
+    } else {
+      google.script.run
+        .withSuccessHandler(selesai)
+        .withFailureHandler(function (err) { tampilErr('Gagal mengirim: ' + err.message); kirimBtn.disabled = false; kirimBtn.textContent = 'Kirim'; })
+        .apiSendMessage(roomAktif, nama, teks);
+    }
+  });
+
+  teksEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); kirimBtn.click(); }
+  });
+
+  muatRuang();
+  muatPesan(true);
+  setInterval(function () { muatPesan(false); }, 4000);
+</script>
+</body>
+</html>

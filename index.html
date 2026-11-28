@@ -20,6 +20,7 @@
   .namebar input { flex: 0 0 auto; width: 160px; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 15px; }
   .namebar input:disabled { background: #f3f4f6; color: #374151; }
   .namebar button { padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; font-size: 15px; cursor: pointer; }
+  .saya { opacity: .7; font-size: 12px; }
   .rooms { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
   .roomsMobile { display: none; }
   .aturan { background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; }
@@ -468,6 +469,12 @@
       lastOnline.penonton + ' penonton &middot; ' + lastList.length + ' pesan';
   }
 
+  // Nama saya sendiri (dari namebar) — ditandai "(saya)" di daftar user.
+  function labelSaya(nm) {
+    var saya = nm.trim() && nm.trim().toLowerCase() === namaInput.value.trim().toLowerCase();
+    return esc(nm) + (saya ? ' <span class="saya">(saya)</span>' : '');
+  }
+
   function renderOnline(list) {
     var named = list.filter(function (u) { return !u.viewer; });
     var viewers = list.filter(function (u) { return u.viewer; });
@@ -483,7 +490,7 @@
     var html = '';
     named.forEach(function (u) {
       var w = u.warna || '#111827';
-      html += '<div class="onuser"><span class="dot" style="background:' + esc(w) + '"></span><span style="color:' + esc(w) + '">' + esc(u.nama) + '</span></div>';
+      html += '<div class="onuser"><span class="dot" style="background:' + esc(w) + '"></span><span style="color:' + esc(w) + '">' + labelSaya(u.nama) + '</span></div>';
     });
     viewers.forEach(function () {
       html += '<div class="onuser viewer"><span class="dot"></span>👁 Penonton</div>';
@@ -506,7 +513,7 @@
     if (!off.length) { offEl.innerHTML = '<div class="onempty">Semua user sedang online.</div>'; return; }
     var html = '';
     off.forEach(function (u) {
-      html += '<div class="onuser off"><span class="dot"></span>' + esc(u.nama) + '</div>';
+      html += '<div class="onuser off"><span class="dot"></span>' + labelSaya(u.nama) + '</div>';
     });
     offEl.innerHTML = html;
   }
@@ -739,7 +746,7 @@
       var html = '<span class="og">Online Grup</span>';
       html += names.map(function (nm) {
         var on = !!lastOnlineNames[nm.toLowerCase()];
-        return '<span class="mline"><span class="gdot' + (on ? '' : ' off') + '"></span>' + esc(nm) + '</span>';
+        return '<span class="mline"><span class="gdot' + (on ? '' : ' off') + '"></span>' + labelSaya(nm) + '</span>';
       }).join('');
       el.innerHTML = html;
     });
@@ -764,7 +771,7 @@
     var room = roomsSaatIni.filter(function (r) { return r.id === roomAktif; })[0];
     // Header grup: kalau room-nya publik, anggotanya = semua user yang dikenal.
     if (room && !room.privat && list.length) {
-      document.getElementById('rhMembers').textContent = 'Anggota: ' + list.map(function (u) { return u.nama; }).join(', ');
+      document.getElementById('rhMembers').textContent = 'Anggota: ' + list.map(function (u) { return u.nama + (u.nama.trim().toLowerCase() === saya ? ' (saya)' : ''); }).join(', ');
     }
     var privat = !!(room && room.privat);
     var saya = namaInput.value.trim().toLowerCase();
@@ -784,7 +791,7 @@
       var isi = bisaHapus ? '✕' : (done ? '✓' : '+');
       var aksi = bisaHapus ? 'hapus' : 'tambah';
       var bisaHapusUser = bolehKelola && kunci !== 'andi' && kunci !== 'koda';
-      html += '<div class="userrow"><span class="uname">' + esc(u.nama) + '</span>' +
+      html += '<div class="userrow"><span class="uname">' + labelSaya(u.nama) + '</span>' +
         '<button class="' + cls + '" data-nama="' + esc(u.nama) + '" data-aksi="' + aksi + '"' + dis + ' title="' + judul + '">' + isi + '</button>' +
         (bisaHapusUser ? '<button class="deluser" data-hapususer="' + esc(u.nama) + '" title="Hapus ' + esc(u.nama) + ' dari room">🗑</button>' : '') + '</div>';
     });

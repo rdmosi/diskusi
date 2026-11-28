@@ -198,10 +198,14 @@
      min-height:0 di .wrap/.layout/.maincol — kalau layar terlalu pendek,
      halaman membesar dan bisa discroll, composer tetap terjangkau;
      (3) #msgs boleh mengecil sampai 200px (scroll container) supaya composer
-     tidak pernah terdorong keluar. */
+     tidak pernah terdorong keluar.
+     V44: body pakai height:100vh (bukan min-height) — tanpa tinggi yang pasti,
+     rantai flex tidak bekerja dan halaman ikut tinggi konten (itulah yang
+     ditemukan cek visual: composer di bawah lipatan saat load). Plus
+     .wrap padding-bottom:0 supaya tidak ada pita abu-abu di bawah panel. */
   @media (min-width: 761px) {
-    body { min-height: 100vh; display: flex; flex-direction: column; }
-    .wrap { flex: 1; display: flex; flex-direction: column; width: 100%; }
+    body { height: 100vh; display: flex; flex-direction: column; }
+    .wrap { flex: 1; display: flex; flex-direction: column; width: 100%; padding-bottom: 0; }
     .layout { flex: 1; align-items: flex-start; }
     .maincol { align-self: stretch; display: flex; flex-direction: column; }
     #msgs { flex: 1; height: auto; min-height: 200px; }

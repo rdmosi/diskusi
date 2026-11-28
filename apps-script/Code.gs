@@ -101,6 +101,7 @@ function route_(action, d) {
     case 'daftarkanPerangkat': return apiDaftarkanPerangkat(d.vid, d.nama || d.name, d.label);
     case 'hapusPerangkat': return apiHapusPerangkat(d.index, d.vid);
     case 'perangkatSaya': return apiPerangkatSaya(d.vid);
+    case 'hapusUser': return apiHapusUser(d.nama || d.name, d.oleh || d.creator, d.vid);
     default: throw new Error('Aksi tidak dikenal: ' + action);
   }
 }
@@ -108,10 +109,10 @@ function route_(action, d) {
 function setup_() {
   // Jalur cepat: kalau setup sudah pernah jalan <6 jam lalu, lewati semua cek
   // Sheet — ini yang bikin tiap panggilan API lambat sebelumnya.
-  // Kunci cache dinaikkan tiap ada tab baru (v11: Perangkat) supaya setup penuh
+  // Kunci cache dinaikkan tiap ada tab baru (v13: Blokir) supaya setup penuh
   // jalan sekali dan tab barunya dibuat — kalau tidak, cache lama bikin tab baru
   // tidak pernah dibuat sampai cache 6 jam kedaluwarsa.
-  if (cacheGet_('setup_ok_v11')) return;
+  if (cacheGet_('setup_ok_v13')) return;
   var ss = SpreadsheetApp.openById(SHEET_ID);
   // Zona waktu Sheet harus WIB, kalau tidak jam pesan tersimpan +7 jam (string WIB
   // di-parse sebagai UTC) dan tampil di situs sebagai besok pagi.
@@ -164,12 +165,20 @@ function setup_() {
     perangkat = ss.insertSheet('Perangkat');
     perangkat.appendRow(['VID', 'Nama', 'Label', 'Terakhir']);
   }
+  // Tab Blokir: user yang dihapus Andi dari room (Nama, Dihapus_Oleh, Waktu).
+  // Nama di sini tidak muncul lagi di daftar user, pesannya tersembunyi,
+  // dan tidak bisa mengirim pesan lagi.
+  var blokir = ss.getSheetByName('Blokir');
+  if (!blokir) {
+    blokir = ss.insertSheet('Blokir');
+    blokir.appendRow(['Nama', 'Dihapus_Oleh', 'Waktu']);
+  }
   // Hapus Sheet1 bawaan kalau masih ada dan kosong
   var sheet1 = ss.getSheetByName('Sheet1');
   if (sheet1 && sheet1.getLastRow() === 0 && ss.getSheets().length > 3) {
     ss.deleteSheet(sheet1);
   }
-  cachePut_('setup_ok_v11', '1', CACHE_TTL_SETUP);
+  cachePut_('setup_ok_v13', '1', CACHE_TTL_SETUP);
 }
 
 // Satu kali saja (jalankan dari editor): geser mundur 7 jam semua Waktu yang
@@ -235,6 +244,21 @@ function apiGetRooms(nama) {
   if (hit) { try { return JSON.parse(hit); } catch (e) {} }
   var sh = sheetRuang_();
   var rows = sh.getDataRange().getValues();
+  // Peta anggota tiap room (dari tab Anggota) supaya situs bisa menampilkan
+  // siapa saja anggota tiap room tanpa panggilan tambahan.
+  var petaAnggota = {};
+  var shA = sheetAnggota_();
+  var lastA = shA.getLastRow();
+  if (lastA >= 2) {
+    var rowsA = shA.getRange(2, 1, lastA - 1, 2).getValues();
+    for (var j = 0; j < rowsA.length; j++) {
+      var rid = String(rowsA[j][0]);
+      var nmA = String(rowsA[j][1] || '').trim();
+      if (!rid || !nmA) continue;
+      if (!petaAnggota[rid]) petaAnggota[rid] = [];
+      if (petaAnggota[rid].indexOf(nmA) < 0) petaAnggota[rid].push(nmA);
+    }
+  }
   var out = [];
   var keyNama = nama.toLowerCase();
   var admin = (keyNama === 'andi' || keyNama === 'koda');
@@ -242,9 +266,9 @@ function apiGetRooms(nama) {
     if (!rows[i][0]) continue;
     var privat = String(rows[i][3] || '').toLowerCase() === 'ya';
     if (privat && !admin && !bolehMasuk_(String(rows[i][0]), nama)) continue;
-    out.push({ id: String(rows[i][0]), name: String(rows[i][1]), privat: privat });
+    out.push({ id: String(rows[i][0]), name: String(rows[i][1]), privat: privat, anggota: petaAnggota[String(rows[i][0])] || [] });
   }
-  if (!out.length) out.push({ id: 'umum', name: 'Umum', privat: false });
+  if (!out.length) out.push({ id: 'umum', name: 'Umum', privat: false, anggota: [] });
   cachePut_(key, JSON.stringify(out), CACHE_TTL_ROOMS);
   return out;
 }
@@ -414,6 +438,7 @@ function apiGetOnline() {
     if (now - ms > 10 * 60 * 1000) { sh.deleteRow(i + 2); continue; }
     if (now - ms <= 60 * 1000) {
       var nm = String(rows[i][1] || '');
+      if (diblokir_(nm)) continue;
       out.push({ nama: nm, viewer: !nm.trim(), warna: warnaUntuk_(nm, ctx) });
     }
   }
@@ -425,6 +450,64 @@ function apiGetOnline() {
 function sheetPerangkat_() {
   setup_();
   return SpreadsheetApp.openById(SHEET_ID).getSheetByName('Perangkat');
+}
+
+function sheetBlokir_() {
+  setup_();
+  return SpreadsheetApp.openById(SHEET_ID).getSheetByName('Blokir');
+}
+
+// Himpunan nama yang diblokir (lowercase -> true), di-cache 60 detik.
+function blokirSet_() {
+  var hit = cacheGet_('blokir_set');
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  var set = {};
+  var sh = sheetBlokir_();
+  var last = sh.getLastRow();
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, 1).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      var nm = String(rows[i][0] || '').trim().toLowerCase();
+      if (nm) set[nm] = true;
+    }
+  }
+  cachePut_('blokir_set', JSON.stringify(set), 60);
+  return set;
+}
+
+function diblokir_(nama) {
+  return !!blokirSet_()[String(nama || '').trim().toLowerCase()];
+}
+
+// Hapus user dari room (hanya Andi, dari perangkat terdaftar): namanya masuk
+// tab Blokir — hilang dari daftar user, pesannya tersembunyi, tidak bisa kirim
+// pesan lagi — dan dikeluarkan dari semua room privat. Andi/Koda tidak bisa dihapus.
+// Pesan lamanya tetap ada di Sheet (hanya disembunyikan), jadi bisa dikembalikan
+// dengan menghapus barisnya dari tab Blokir.
+function apiHapusUser(nama, oleh, vid) {
+  nama = clean_(nama, 30);
+  oleh = clean_(oleh, 30);
+  if (oleh.toLowerCase() !== 'andi') throw new Error('Hanya Andi yang boleh menghapus anggota.');
+  wajibPerangkat_(vid, oleh);
+  if (!nama) throw new Error('Nama wajib diisi.');
+  var key = nama.toLowerCase();
+  if (key === 'andi' || key === 'koda') throw new Error('Andi dan Koda tidak bisa dihapus.');
+  if (diblokir_(nama)) return { ok: true, sudah: true };
+  sheetBlokir_().appendRow([nama, oleh, new Date()]);
+  cache_().remove('blokir_set');
+  // Keluarkan dari semua room privat (tab Anggota).
+  var shA = sheetAnggota_();
+  var lastA = shA.getLastRow();
+  if (lastA >= 2) {
+    var rowsA = shA.getRange(2, 1, lastA - 1, 2).getValues();
+    for (var i = rowsA.length - 1; i >= 0; i--) {
+      if (String(rowsA[i][1]).toLowerCase() === key) shA.deleteRow(i + 2);
+    }
+  }
+  cache_().remove('rooms_' + key);
+  cache_().remove('rooms_andi');
+  cache_().remove('rooms_koda');
+  return { ok: true };
 }
 
 // Daftar perangkat terdaftar untuk satu nama: [{vid, label, terakhir}].
@@ -643,6 +726,7 @@ function apiDeleteRoom(roomId, nama, vid) {
 function apiGetUsers(roomId) {
   roomId = clean_(roomId, 40);
   var names = {};
+  var blokir = blokirSet_();
   var sh = sheetPesan_();
   var last = sh.getLastRow();
   if (last >= 2) {
@@ -651,7 +735,7 @@ function apiGetUsers(roomId) {
       var nm = String(rows[i][2] || '').trim();
       if (!nm) continue;
       var key = nm.toLowerCase();
-      if (key === 'koda' || key === 'tes koda') continue;
+      if (key === 'koda' || key === 'tes koda' || blokir[key]) continue;
       if (!names[key]) names[key] = { nama: nm, terakhir: '' };
       if (rows[i][0]) names[key].terakhir = String(rows[i][0]);
     }
@@ -664,7 +748,7 @@ function apiGetUsers(roomId) {
       var nmO = String(rowsO[j][1] || '').trim();
       if (!nmO) continue;
       var keyO = nmO.toLowerCase();
-      if (keyO === 'koda' || keyO === 'tes koda') continue;
+      if (keyO === 'koda' || keyO === 'tes koda' || blokir[keyO]) continue;
       if (!names[keyO]) names[keyO] = { nama: nmO, terakhir: '' };
     }
   }
@@ -714,8 +798,10 @@ function apiGetMessages(roomId, nama) {
   var rows = sh.getRange(2, 1, last - 1, 8).getValues();
   var out = [];
   var ctx = warnaMap_();
+  var blokir = blokirSet_();
   for (var i = 0; i < rows.length; i++) {
     if (String(rows[i][1]) !== String(roomId)) continue;
+    if (blokir[String(rows[i][2] || '').trim().toLowerCase()]) continue; // pesan user yang dihapus disembunyikan
     var balas = null;
     var balasRaw = String(rows[i][7] || '');
     if (balasRaw) { try { balas = JSON.parse(balasRaw); } catch (e) { balas = null; } }
@@ -740,6 +826,7 @@ function apiGetMessages(roomId, nama) {
 function apiSendMessage(roomId, nama, teks, balas) {
   roomId = clean_(roomId, 40);
   nama = clean_(nama, 30) || 'Tamu';
+  if (diblokir_(nama)) throw new Error('Nama ini sudah dihapus dari room.');
   teks = teksBaris_(teks);
   if (!teks) throw new Error('Pesan kosong.');
   var ctx = warnaMap_();
@@ -778,6 +865,7 @@ function balasKe_(balas) {
 function apiUploadFile(data) {
   var roomId = clean_(data.room, 40);
   var nama = clean_(data.nama, 30) || 'Tamu';
+  if (diblokir_(nama)) throw new Error('Nama ini sudah dihapus dari room.');
   var teks = teksBaris_(data.teks);
   var fileName = String(data.fileName || '').replace(/[^a-zA-Z0-9._-]+/g, '_').slice(-80);
   if (!fileName) throw new Error('Nama file tidak valid.');

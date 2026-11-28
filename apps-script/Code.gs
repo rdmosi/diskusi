@@ -1,5 +1,8 @@
 // Ruang Diskusi — backend Google Apps Script (tanpa hosting).
 // Data pesan tersimpan di Google Sheet, file upload tersimpan di folder Google Drive.
+// Dua cara pakai:
+//   1) Halaman web Apps Script (doGet tanpa parameter) — pakai google.script.run.
+//   2) API JSON untuk tampilan statis (mis. GitHub Pages) — doGet?action=... / doPost JSON.
 // Deploy sebagai Web App: Execute as = Me, Access = Anyone.
 
 var SHEET_ID = '1cWqkdIvbg6QOi-8OOBSWW89rebI08YUp_ooq57BPJSE';
@@ -8,11 +11,64 @@ var MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
 var ALLOWED_EXT = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'webm', 'mov',
   'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'zip'];
 
-function doGet() {
+function doGet(e) {
+  e = e || {};
+  var p = e.parameter || {};
+  // Mode API: ?action=ping / getRooms / getMessages&room=umum (+ &callback= untuk JSONP)
+  if (p.action) {
+    var out;
+    try {
+      out = { ok: true, result: route_(p.action, p) };
+    } catch (err) {
+      out = { ok: false, error: String(err && err.message || err) };
+    }
+    var text = JSON.stringify(out);
+    if (p.callback) {
+      return ContentService.createTextOutput(p.callback + '(' + text + ');')
+        .setMimeType(ContentService.MimeType.JAVASCRIPT);
+    }
+    return ContentService.createTextOutput(text)
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   return HtmlService.createHtmlOutputFromFile('index')
     .setTitle('Ruang Diskusi')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function doPost(e) {
+  var data = {};
+  try {
+    if (e && e.postData && e.postData.contents) {
+      data = JSON.parse(e.postData.contents);
+    }
+  } catch (err) {
+    data = {};
+  }
+  if (!data.action && e && e.parameter && e.parameter.action) data.action = e.parameter.action;
+  var out;
+  try {
+    if (!data.action) throw new Error('Aksi tidak diisi.');
+    out = { ok: true, result: route_(data.action, data) };
+  } catch (err) {
+    out = { ok: false, error: String(err && err.message || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// Router API: dipakai doGet, doPost, dan google.script.run (via api* di bawah).
+function route_(action, d) {
+  d = d || {};
+  switch (String(action)) {
+    case 'ping': return apiPing();
+    case 'getRooms': return apiGetRooms();
+    case 'createRoom': return apiCreateRoom(d.nama || d.name);
+    case 'getMessages': return apiGetMessages(d.room || d.roomId || 'umum');
+    case 'sendMessage': return apiSendMessage(d.room || d.roomId, d.nama || d.name, d.teks || d.text);
+    case 'uploadFile': return apiUploadFile(d);
+    default: throw new Error('Aksi tidak dikenal: ' + action);
+  }
 }
 
 function setup_() {
@@ -71,7 +127,7 @@ function fileKind_(name) {
   return 'doc';
 }
 
-// ---------- API (dipanggil dari halaman via google.script.run) ----------
+// ---------- API (dipanggil dari halaman via google.script.run, atau via route_) ----------
 
 function apiPing() {
   setup_();

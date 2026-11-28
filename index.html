@@ -165,14 +165,21 @@
     if (method === 'POST') {
       var body = { action: action };
       Object.keys(data).forEach(function (k) { body[k] = data[k]; });
+      // Respons POST Google sering 411 padahal tulisannya berhasil — dan
+      // Apps Script kadang lambat (cold start). Batasi 20 detik; kalau
+      // kehabisan waktu, pengirim memverifikasi lewat GET (lihat di bawah).
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, 20000);
       p = fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify(body)
+        body: JSON.stringify(body),
+        signal: ctrl.signal
       }).then(function (res) {
+        clearTimeout(timer);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
-      });
+      }, function (e) { clearTimeout(timer); throw e; });
     } else {
       var qs = 'action=' + encodeURIComponent(action);
       Object.keys(data).forEach(function (k) {
@@ -344,20 +351,32 @@
       kirimBtn.disabled = false;
       kirimBtn.textContent = 'Kirim';
     }
+    // Kalau POST gagal, JANGAN langsung bilang gagal: Google sering balas
+    // error 411 padahal pesan sudah tersimpan di server. Cek dulu lewat GET
+    // apakah pesan sudah ada — kalau ada, anggap berhasil terkirim.
+    function kirimDenganVerifikasi(promise) {
+      promise.then(selesai).catch(function (err) {
+        setTimeout(function () {
+          api('getMessages', { room: roomAktif }).then(function (list) {
+            var ada = list.some(function (m) {
+              if (f) return m.nama === nama && m.fileNama === f.name;
+              return m.nama === nama && m.teks === teks;
+            });
+            if (ada) selesai(); else gagal(err);
+          }).catch(function () { gagal(err); });
+        }, 1500);
+      });
+    }
     if (f) {
       var reader = new FileReader();
       reader.onload = function (e) {
         var base64 = String(e.target.result).split(',')[1];
-        api('uploadFile', { room: roomAktif, nama: nama, teks: teks, fileName: f.name, mimeType: f.type, base64: base64 }, 'POST')
-          .then(selesai)
-          .catch(gagal);
+        kirimDenganVerifikasi(api('uploadFile', { room: roomAktif, nama: nama, teks: teks, fileName: f.name, mimeType: f.type, base64: base64 }, 'POST'));
       };
       reader.onerror = function () { tampilErr('Gagal membaca file.'); kirimBtn.disabled = false; kirimBtn.textContent = 'Kirim'; };
       reader.readAsDataURL(f);
     } else {
-      api('sendMessage', { room: roomAktif, nama: nama, teks: teks }, 'POST')
-        .then(selesai)
-        .catch(gagal);
+      kirimDenganVerifikasi(api('sendMessage', { room: roomAktif, nama: nama, teks: teks }, 'POST'));
     }
   });
 

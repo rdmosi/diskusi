@@ -17,7 +17,9 @@
   .lockbar button { border: 1px solid #d1d5db; background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
   .lockbar .devlist { width: 100%; font-size: 12px; color: #6b7280; }
   .lockbar .devlist button { padding: 1px 8px; font-size: 12px; margin-left: 4px; }
-  .namebar input { flex: 1; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 15px; }
+  .namebar input { flex: 0 0 auto; width: 160px; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 15px; }
+  .namebar input:disabled { background: #f3f4f6; color: #374151; }
+  .namebar button { padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; font-size: 15px; cursor: pointer; }
   .rooms { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
   .roomsMobile { display: none; }
   .aturan { background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; }
@@ -187,7 +189,8 @@
 </div>
 <div class="wrap">
   <div class="namebar">
-    <input id="nama" type="text" maxlength="30" placeholder="Nama kamu..." autocomplete="off">
+    <input id="nama" type="text" maxlength="12" placeholder="Nama kamu..." autocomplete="off">
+    <button id="renameBtn" type="button" title="Klik untuk ganti nama">✎</button>
   </div>
   <div class="lockbar" id="lockbar" style="display:none"></div>
   <details class="aturan">
@@ -289,11 +292,34 @@
     localStorage.setItem('rd_vid', vid);
   }
 
-  namaInput.value = localStorage.getItem('rd_nama') || '';
+  namaInput.value = (localStorage.getItem('rd_nama') || '').slice(0, 12);
+  // Nama dipatenkan: input terkunci, hanya bisa diubah lewat tombol ✎.
+  function kunciNama() {
+    if (namaInput.value.trim()) { namaInput.disabled = true; namaInput.title = 'Nama dipatenkan — klik ✎ untuk ganti'; }
+    else { namaInput.disabled = false; namaInput.title = 'Nama kamu di room'; }
+  }
+  document.getElementById('renameBtn').addEventListener('click', function () {
+    namaInput.disabled = false;
+    namaInput.focus();
+    namaInput.select();
+  });
+  namaInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); namaInput.blur(); }
+  });
   namaInput.addEventListener('change', function () {
-    localStorage.setItem('rd_nama', namaInput.value.trim());
+    var nm = namaInput.value.trim().slice(0, 12);
+    namaInput.value = nm;
+    localStorage.setItem('rd_nama', nm);
+    // Sesi kode lama terikat nama lama — ganti nama berarti masuk ulang pakai password.
+    if (!sesiPassword && sesiToken) {
+      localStorage.removeItem('rd_sesi');
+      sesiToken = '';
+      tampilkanLock();
+      return;
+    }
     muatRuang(); muatUsers(); muatPesan(true);
     heartbeat(); muatPerangkat();
+    kunciNama();
   });
 
   // Bar kunci perangkat (hanya tampil kalau nama = Andi): daftarkan HP/laptop
@@ -1070,19 +1096,16 @@
   function sembunyikanLock() { document.getElementById('lockscreen').classList.add('hidden'); }
 
   // Masuk ke aplikasi: kunci ditutup, lalu semua muatan awal jalan.
-  // Sesi kode: nama dari sesi, namebar dikunci. Sesi password: nama dipilih
-  // sendiri di dalam, namebar tetap bisa diubah.
+  // Nama dipatenkan (kunciNama): kotak terkunci kalau sudah ada nama,
+  // bisa diubah hanya lewat tombol ✎ di sampingnya.
   function mulaiAplikasi() {
     sembunyikanLock();
     if (sesiPassword) {
-      namaInput.value = sesiNama || localStorage.getItem('rd_nama') || '';
-      namaInput.disabled = false;
-      namaInput.title = 'Nama kamu di room';
+      namaInput.value = (sesiNama || localStorage.getItem('rd_nama') || '').slice(0, 12);
     } else {
-      namaInput.value = sesiNama;
-      namaInput.disabled = true;
-      namaInput.title = 'Nama dari kode masuk';
+      namaInput.value = (sesiNama || '').slice(0, 12);
     }
+    kunciNama();
     muatRuang();
     muatPesan(true);
     muatUsers();
@@ -1102,8 +1125,8 @@
       sesiToken = r.token;
       sesiPassword = true;
       // Nama tampilan: pakai yang tersimpan, kalau belum ada tanya sekali.
-      var nm = (localStorage.getItem('rd_nama') || '').trim();
-      if (!nm) nm = (prompt('Nama kamu di room:', '') || '').trim();
+      var nm = (localStorage.getItem('rd_nama') || '').trim().slice(0, 12);
+      if (!nm) nm = (prompt('Nama kamu di room:', '') || '').trim().slice(0, 12);
       sesiNama = nm;
       if (nm) localStorage.setItem('rd_nama', nm);
       localStorage.setItem('rd_sesi', JSON.stringify({ nama: nm, token: r.token, password: true }));

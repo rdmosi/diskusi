@@ -41,6 +41,9 @@
   .room.active .rmembers .og { color: rgba(255,255,255,.6); }
   .sectoggle { background: none; border: none; font-size: 14px; cursor: pointer; color: #6b7280; padding: 2px 6px; }
   .onlist.hidden, .rooms.hidden { display: none; }
+  #atasIsi.hidden { display: none; }
+  .atastitle { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: #374151; }
+  .atastitle span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .roomheader { display: flex; gap: 10px; align-items: center; background: #f0f2f5; border: 1px solid #d1d7db; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; }
   .rh-avatar { width: 40px; height: 40px; border-radius: 50%; background: #00a884; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0; }
   .rh-avatar.emoji { background: transparent; font-size: 30px; }
@@ -125,6 +128,44 @@
   .msg .bubble::after { content: ''; display: block; clear: both; }
   .msg .waktu { float: right; font-size: 11px; color: #667781; margin-top: 2px; }
   .msg.saya .waktu { color: #667781; }
+  .msg .menubtn { background: none; border: none; color: #667781; font-size: 15px; cursor: pointer; padding: 2px 5px 0; line-height: 1; }
+  .msg .menubtn:hover { color: #111b21; }
+  .msg.pilih { cursor: pointer; }
+  .msg.terpilih .bubble { outline: 2px solid #00a884; }
+  .msg.pilih .replybtn, .msg.pilih .menubtn { display: none; }
+  .pilihbox { width: 20px; height: 20px; margin: 8px 8px 0 0; flex-shrink: 0; accent-color: #00a884; cursor: pointer; pointer-events: none; }
+  .roomheader #fileBtn { margin-left: auto; }
+  .rh-btn { background: transparent; border: 1px solid #d1d7db; color: #54656f; border-radius: 8px; padding: 6px 9px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+  .rh-btn:hover { background: #e9edef; }
+  .rh-btn.aktif { background: #00a884; border-color: #00a884; color: #fff; }
+  .pilihbar { display: none; align-items: center; gap: 6px; background: #f0f2f5; border: 1px solid #d1d7db; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .pilihbar.show { display: flex; }
+  .pilihbar .pj { font-size: 13px; color: #111b21; font-weight: 600; margin-right: 2px; }
+  .pilihbar button { background: #fff; border: 1px solid #d1d7db; border-radius: 8px; padding: 6px 10px; font-size: 13px; color: #111b21; cursor: pointer; }
+  .pilihbar button:disabled { opacity: .45; cursor: default; }
+  .pilihbar button.danger { color: #dc2626; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 200; display: none; align-items: flex-start; justify-content: center; padding: 60px 16px 16px; }
+  .modal.open { display: flex; }
+  .modalcard { background: #fff; border-radius: 14px; width: 100%; max-width: 460px; max-height: 78vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+  .modalcard h3 { margin: 0; padding: 14px 16px 10px; font-size: 16px; color: #111b21; }
+  .modalcard .mbody { padding: 0 16px 14px; overflow-y: auto; }
+  .modalcard .mclose { margin: 0 16px 14px; align-self: flex-end; }
+  .mitem { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid #f0f2f5; padding: 10px 2px; cursor: pointer; font-size: 14px; color: #111b21; box-sizing: border-box; }
+  button.mitem:hover { background: #f0f2f5; }
+  .mitem .mic { font-size: 20px; flex-shrink: 0; }
+  .mitem .mname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mitem .mmeta { font-size: 12px; color: #667781; white-space: nowrap; }
+  .mitem .makt { flex-shrink: 0; color: #00a884; font-size: 13px; font-weight: 600; background: none; border: none; cursor: pointer; padding: 4px 6px; }
+  .msearch { width: 100%; box-sizing: border-box; border: 1px solid #d1d7db; border-radius: 10px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
+  .pmenu { position: fixed; z-index: 210; background: #fff; border: 1px solid #d1d7db; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.18); padding: 4px; min-width: 180px; }
+  .pmenu button { display: block; width: 100%; text-align: left; background: none; border: none; padding: 9px 12px; font-size: 14px; color: #111b21; border-radius: 6px; cursor: pointer; }
+  .pmenu button:hover { background: #f0f2f5; }
+  .pmenu button.danger { color: #dc2626; }
+  .staritem { padding: 7px 2px; border-bottom: 1px solid #f0f2f5; cursor: pointer; font-size: 13px; color: #111b21; }
+  .staritem:hover { background: #f0f2f5; }
+  .staritem .smeta { font-size: 11px; color: #667781; margin-top: 1px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111b21; color: #fff; border-radius: 999px; padding: 9px 18px; font-size: 14px; z-index: 300; display: none; box-shadow: 0 4px 16px rgba(0,0,0,.3); white-space: nowrap; }
+  .toast.show { display: block; }
   .replybar { display: none; background: #ffffff; border: 1px solid #d1d7db; border-left: 3px solid #00a884; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 13px; color: #d1d7db; }
   .replybar.show { display: flex; gap: 8px; align-items: center; }
   .replybar .rb-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -216,6 +257,8 @@
   </div>
 </div>
 <div class="wrap">
+  <div class="atastitle"><span id="atasNama">👤</span><button id="atasToggle" class="sectoggle" type="button" title="Sembunyikan">▾</button></div>
+  <div id="atasIsi">
   <div class="namebar">
     <input id="nama" type="text" maxlength="12" placeholder="Nama kamu..." autocomplete="off">
     <button id="renameBtn" type="button" title="Klik untuk ganti nama">✎</button>
@@ -232,6 +275,7 @@
       <li><b>Tugas khusus</b> (video, foto, caption) dikumpulkan di <b>folder masing-masing</b> yang sudah diarahkan di rumah (mis. video ke Drive yang disediakan). Khusus <b>Tim Riset</b>: paparkan dulu di sini, setelah <b>disetujui Koda</b> baru dieksekusi Tim. Aturan ini hanya untuk tugas khusus, di luar kerjaan harian.</li>
     </ol>
   </details>
+  </div>
   <div id="status">Memuat...</div>
   <div class="layout">
     <aside class="sidebar" id="sidebar">
@@ -246,6 +290,8 @@
       <h3 class="sideSecTitle"><span id="usersTitle">👥 Semua User</span><button class="sectoggle" data-target="usersList" type="button" title="Sembunyikan">▾</button></h3>
       <div class="onlist" id="usersList"><div class="onempty">Memuat...</div></div>
       <div class="sideHint" id="usersHint"></div>
+      <h3 class="sideSecTitle"><span id="bintangTitle">⭐ Berbintang</span><button class="sectoggle" data-target="bintangList" type="button" title="Sembunyikan">▾</button></h3>
+      <div class="onlist" id="bintangList"><div class="onempty">Belum ada pesan berbintang.</div></div>
       </div>
     </aside>
     <div class="maincol">
@@ -256,10 +302,19 @@
           <div class="rh-name" id="rhName">Umum</div>
           <div class="rh-members" id="rhMembers"></div>
         </div>
+        <button class="rh-btn" id="fileBtn" type="button" title="Lihat file di room ini">📁 File</button>
+        <button class="rh-btn" id="pilihBtn" type="button" title="Pilih beberapa pesan">☑ Pilih</button>
       </div>
       <div class="iconpicker" id="iconPicker"></div>
       <div id="msgs"><div class="empty">Memuat pesan...</div></div>
       <div class="composer">
+        <div class="pilihbar" id="pilihbar"><span class="pj" id="pilihCount">0 dipilih</span>
+          <button id="pilihTeruskan" type="button">➡️ Teruskan</button>
+          <button id="pilihSalin" type="button">📋 Salin</button>
+          <button id="pilihBintang" type="button">⭐ Bintang</button>
+          <button id="pilihHapus" type="button" class="danger">🗑 Hapus</button>
+          <button id="pilihBatal" type="button">✕ Batal</button>
+        </div>
         <div class="replybar" id="replybar"><span class="rb-text" id="replybarText"></span><button class="rb-x" id="replybarX" type="button" title="Batal membalas">✕</button></div>
         <div class="filechip" id="filechip"><span id="filechipName"></span><button id="filechipX" type="button" title="Hapus lampiran">✕</button></div>
         <div class="row">
@@ -279,6 +334,10 @@
     </div>
   </div>
 </div>
+
+  <div class="modal" id="modal"><div class="modalcard"><h3 id="modalTitle"></h3><div class="mbody" id="modalBody"></div><button class="mclose rh-btn" id="modalClose" type="button">Tutup</button></div></div>
+  <div class="pmenu" id="pmenu" style="display:none"></div>
+  <div class="toast" id="toast"></div>
 
 <script>
   // Backend: Google Apps Script (Web App, Execute as Me, Anyone).
@@ -311,6 +370,12 @@
   var memuat = false;
   var replyTarget = null; // pesan yang sedang dibalas {nama, waktu, teks, fileNama}
   var listTerkirim = []; // daftar pesan yang sedang tampil (untuk tombol Balas)
+  var bintangSet = {}; // kunci pesan -> true (pesan yang saya bintangi)
+  var bintangList = []; // daftar bintang saya dari API
+  var modePilih = false; // mode pilih beberapa pesan
+  var terpilih = {}; // idx di listTerkirim -> true
+  var menuIdx = null; // idx pesan yang menunya sedang terbuka
+  var toastTimer = 0;
   var replybarEl = document.getElementById('replybar');
   var replybarTextEl = document.getElementById('replybarText');
 
@@ -330,6 +395,7 @@
     // Belum ada nama = belum bisa chat: kolom ketik dikunci sampai nama diisi (V47).
     teksEl.disabled = !adaNama;
     teksEl.placeholder = adaNama ? 'Tulis pesan...' : 'Isi nama dulu di atas ya...';
+    tulisAtasNama();
   }
   document.getElementById('renameBtn').addEventListener('click', function () {
     namaInput.disabled = false;
@@ -361,7 +427,7 @@
       tampilkanLock();
       return;
     }
-    muatRuang(); muatUsers();
+    muatRuang(); muatUsers(); muatBintang();
     // Habis isi nama, chat balik mentok ke bawah (V47) — render berikutnya
     // dihitung sebagai render pertama supaya auto-scroll jalan.
     lastRenderKey = '';
@@ -598,6 +664,24 @@
       btn.textContent = sembunyi ? '▸' : '▾';
       btn.title = sembunyi ? 'Tampilkan' : 'Sembunyikan';
     });
+  });
+
+  // Blok atas (namebar + lockbar perangkat + Aturan Room) bisa di-hidden semua
+  // seperti bagian Semua User (V58): header nama + ▾ tetap terlihat, isinya
+  // yang ketutup. Ketuk ▸ untuk buka lagi. Tinggi chat diukur ulang supaya
+  // chat langsung nempel ke bawah.
+  function tulisAtasNama() {
+    var el = document.getElementById('atasNama');
+    var nm = (namaInput.value || '').trim();
+    el.textContent = nm ? ('👤 ' + nm) : '👤';
+  }
+  document.getElementById('atasToggle').addEventListener('click', function () {
+    var isi = document.getElementById('atasIsi');
+    var btn = document.getElementById('atasToggle');
+    var sembunyi = isi.classList.toggle('hidden');
+    btn.textContent = sembunyi ? '▸' : '▾';
+    btn.title = sembunyi ? 'Tampilkan' : 'Sembunyikan';
+    pasangTinggiChat();
   });
 
   // Ikon grup: dari Sheet, atau default (Umum → 🌐, lainnya 👥 ala WhatsApp).
@@ -977,9 +1061,10 @@
       var saya = !!m.pending || (namaSaya !== '' && (m.nama || '').trim().toLowerCase() === namaSaya);
       var warna = m.warna || '#6b7280';
       var huruf = ((m.nama || 'T').trim().charAt(0) || 'T').toUpperCase();
-      html += '<div class="msg' + (m.pending ? ' pending' : '') + (saya ? ' saya' : '') + '">';
+      html += '<div class="msg' + (m.pending ? ' pending' : '') + (saya ? ' saya' : '') + (modePilih && !m.pending ? ' pilih' : '') + (terpilih[idx] ? ' terpilih' : '') + '" data-i="' + idx + '">';
+      if (modePilih && !m.pending) html += '<input type="checkbox" class="pilihbox" tabindex="-1"' + (terpilih[idx] ? ' checked' : '') + '>';
       if (!saya) html += '<div class="avatar" style="background:' + esc(warna) + '">' + esc(huruf) + '</div>';
-      html += '<div class="bubble"><div class="meta"><b style="color:' + esc(terangWarna(warna)) + '">' + esc(m.nama) + '</b></div>';
+      html += '<div class="bubble"><div class="meta"><b style="color:' + esc(terangWarna(warna)) + '">' + esc(m.nama) + '</b>' + (bintangSet[kunciPesan(m)] ? ' <span title="Berbintang">⭐</span>' : '') + '</div>';
       if (m.balas) {
         var isiKutip = m.balas.teks ? linkify(potong(m.balas.teks, 120)) : (m.balas.fileNama ? '📎 ' + esc(m.balas.fileNama) : '');
         html += '<div class="quote"><b style="color:' + esc(terangWarna(warnaUser[m.balas.nama] || '#667781')) + '">' + esc(m.balas.nama || '') + '</b><span>' + isiKutip + '</span></div>';
@@ -996,6 +1081,7 @@
         }
       }
       if (!m.pending) html += '<button class="replybtn" data-i="' + idx + '" type="button">↩ Balas</button>';
+      if (!m.pending) html += '<button class="menubtn" data-i="' + idx + '" type="button" title="Opsi pesan">⋮</button>';
       html += '<span class="waktu">' + (m.pending ? 'Mengirim...' : esc(formatWaktu(m.waktu))) + '</span>';
       html += '</div></div>';
     });
@@ -1007,12 +1093,397 @@
         if (m) setReply(m);
       };
     });
+    msgsEl.querySelectorAll('.menubtn').forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        bukaMenuPesan(parseInt(b.getAttribute('data-i'), 10), b);
+      };
+    });
+    // Mode pilih: ketuk pesan (bukan tautan/tombol) untuk centang.
+    msgsEl.querySelectorAll('.msg.pilih').forEach(function (el) {
+      el.onclick = function (e) {
+        if (e.target.closest('a') || e.target.closest('button')) return;
+        togglePilih(parseInt(el.getAttribute('data-i'), 10));
+      };
+    });
     if (dekatBawah) msgsEl.scrollTop = msgsEl.scrollHeight;
   }
 
+  // ---------- Fitur pesan: teruskan, salin, bintang, pilih, hapus (V57) ----------
+
+  function namaKu() { return namaInput.value.trim(); }
+
+  // Identitas pesan (dipakai bintang + hapus + verifikasi): room + waktu + pengirim + teks + file.
+  function kunciPesan(m) {
+    return (m.room || roomAktif) + '|' + (m.waktu || '') + '|' + (m.nama || '') + '|' + String(m.teks || '').slice(0, 120) + '|' + (m.fileNama || '');
+  }
+
+  function toast(pesan) {
+    var t = document.getElementById('toast');
+    t.textContent = pesan;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+  }
+
+  // Hapus boleh: pesan sendiri, atau Andi (Pengawas) untuk pesan siapa pun.
+  function bolehHapus(m) {
+    var saya = namaKu().toLowerCase();
+    return !!saya && (saya === (m.nama || '').trim().toLowerCase() || saya === 'andi');
+  }
+
+  function teksPesan(m) {
+    var t = m.teks || '';
+    if (m.fileNama) t += (t ? '\n' : '') + '📎 ' + m.fileNama;
+    return t;
+  }
+
+  function salinTeks(teks, okMsg) {
+    function done() { toast(okMsg || 'Disalin ✓'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(teks).then(done, function () { salinCadangan(teks); done(); });
+    } else { salinCadangan(teks); done(); }
+  }
+
+  function salinCadangan(teks) {
+    var ta = document.createElement('textarea');
+    ta.value = teks;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  function salinPesan(idx) {
+    var m = listTerkirim[idx];
+    if (!m) return;
+    salinTeks(teksPesan(m));
+  }
+
+  // ----- Bintang -----
+  function muatBintang() {
+    if (!namaKu()) return;
+    api('getBintang', { nama: namaKu() }).then(function (list) {
+      bintangList = list || [];
+      bintangSet = {};
+      bintangList.forEach(function (b) {
+        bintangSet[kunciPesan({ room: b.room, waktu: b.waktu, nama: b.pengirim, teks: b.teks, fileNama: b.fileNama })] = true;
+      });
+      renderBintang();
+      renderSemua();
+    }).catch(function () {});
+  }
+
+  function renderBintang() {
+    var el = document.getElementById('bintangList');
+    if (!el) return;
+    document.getElementById('bintangTitle').textContent = '⭐ Berbintang (' + bintangList.length + ')';
+    if (!bintangList.length) { el.innerHTML = '<div class="onempty">Belum ada pesan berbintang.</div>'; return; }
+    var html = '';
+    bintangList.forEach(function (b) {
+      var roomNama = ((roomsSaatIni.filter(function (r) { return r.id === b.room; })[0]) || {}).name || b.room;
+      var isi = b.teks ? potong(b.teks, 60) : ('📎 ' + (b.fileNama || ''));
+      html += '<div class="staritem" data-room="' + esc(b.room) + '">⭐ ' + esc(isi) +
+        '<div class="smeta">' + esc(b.pengirim || '') + ' · ' + esc(roomNama) + ' · ' + esc(formatWaktu(b.waktu)) + '</div></div>';
+    });
+    el.innerHTML = html;
+    el.querySelectorAll('.staritem').forEach(function (it) {
+      it.onclick = function () {
+        var roomId = it.getAttribute('data-room');
+        if (roomId && roomId !== roomAktif) {
+          roomAktif = roomId;
+          lastList = []; lastRenderKey = '';
+          renderRooms(roomsSaatIni);
+          msgsEl.innerHTML = '<div class="empty">Memuat pesan...</div>';
+          statusEl.textContent = 'Memuat pesan...';
+          muatPesan(true);
+          muatUsers();
+          pasangTinggiChat();
+        }
+      };
+    });
+  }
+
+  function bintangPesan(idx) {
+    var m = listTerkirim[idx];
+    if (!m || m.pending || !namaKu()) return;
+    api('bintang', { room: roomAktif, oleh: namaKu(), nama: m.nama, waktu: m.waktu, teks: m.teks || '', fileNama: m.fileNama || '' }, 'POST')
+      .then(function (r) {
+        if (r && r.bintang) { bintangSet[kunciPesan(m)] = true; toast('Ditandai ⭐'); }
+        else { delete bintangSet[kunciPesan(m)]; toast('Bintang dihapus'); }
+        muatBintang();
+      })
+      .catch(function (e) { toast('Gagal: ' + e.message); });
+  }
+
+  // ----- Hapus -----
+  function hapusPesan(idx) {
+    var m = listTerkirim[idx];
+    if (!m || m.pending || !bolehHapus(m)) return;
+    if (!confirm('Hapus pesan ini? Pesan yang dihapus tidak bisa dikembalikan.')) return;
+    var kunci = kunciPesan(m);
+    api('hapusPesan', { room: roomAktif, nama: m.nama, oleh: namaKu(), waktu: m.waktu, teks: m.teks || '', fileNama: m.fileNama || '' }, 'POST')
+      .then(function () { toast('Pesan dihapus'); muatPesan(); })
+      .catch(function () {
+        // POST Google sering 411 padahal hapus berhasil — verifikasi lewat GET.
+        api('getMessages', { room: roomAktif, nama: namaKu() }).then(function (list) {
+          var masihAda = list.some(function (x) { return kunciPesan(x) === kunci; });
+          if (!masihAda) { toast('Pesan dihapus'); muatPesan(); } else toast('Gagal menghapus pesan.');
+        }).catch(function () { toast('Gagal menghapus pesan.'); });
+      });
+  }
+
+  // ----- Teruskan -----
+  function kirimTerusan(m, roomId) {
+    var teks = '↪ Diteruskan dari ' + (m.nama || '') + (m.teks ? ':\n' + m.teks : '');
+    var data = { room: roomId, nama: namaKu(), teks: teks };
+    if (m.fileLink) data.file = { nama: m.fileNama, link: m.fileLink, jenis: m.fileJenis };
+    return api('sendMessage', data, 'POST').then(function () { return true; })
+      .catch(function () {
+        return api('getMessages', { room: roomId, nama: namaKu() }).then(function (list) {
+          return list.some(function (x) { return x.nama === namaKu() && samakan(x.teks) === samakan(teks); });
+        }).catch(function () { return false; });
+      });
+  }
+
+  function teruskanPesan(idx) {
+    var m = listTerkirim[idx];
+    if (!m || m.pending) return;
+    var html = '';
+    roomsSaatIni.forEach(function (r) {
+      html += '<button type="button" class="mitem" data-room="' + esc(r.id) + '" data-nama="' + esc(r.name) + '"><span class="mic">' + esc(ikonGrup(r)) + '</span><span class="mname">' + esc(r.name) + (r.id === roomAktif ? ' (room ini)' : '') + '</span></button>';
+    });
+    bukaModal('Teruskan pesan ke...', html);
+    document.querySelectorAll('#modalBody .mitem').forEach(function (b) {
+      b.onclick = function () {
+        var roomId = b.getAttribute('data-room');
+        var roomNama = b.getAttribute('data-nama');
+        tutupModal();
+        kirimTerusan(m, roomId).then(function (ok) { toast(ok ? 'Diteruskan ke ' + roomNama : 'Gagal meneruskan.'); });
+      };
+    });
+  }
+
+  // ----- Menu ⋮ per pesan -----
+  function tutupMenu() {
+    var pm = document.getElementById('pmenu');
+    if (pm) pm.style.display = 'none';
+    menuIdx = null;
+  }
+
+  function bukaMenuPesan(idx, btn) {
+    var m = listTerkirim[idx];
+    if (!m || m.pending) return;
+    var pm = document.getElementById('pmenu');
+    var berbintang = !!bintangSet[kunciPesan(m)];
+    var html = '';
+    html += '<button type="button" data-a="balas">↩ Balas</button>';
+    html += '<button type="button" data-a="teruskan">➡️ Teruskan</button>';
+    html += '<button type="button" data-a="salin">📋 Salin</button>';
+    html += '<button type="button" data-a="bintang">' + (berbintang ? '⭐ Hapus bintang' : '☆ Beri bintang') + '</button>';
+    if (bolehHapus(m)) html += '<button type="button" data-a="hapus" class="danger">🗑 Hapus</button>';
+    pm.innerHTML = html;
+    pm.style.display = 'block';
+    var r = btn.getBoundingClientRect();
+    var mw = 190, mh = 210;
+    var x = Math.min(Math.max(8, r.left), window.innerWidth - mw - 8);
+    var y = r.bottom + 6;
+    if (y + mh > window.innerHeight) y = Math.max(8, r.top - mh - 6);
+    pm.style.left = x + 'px';
+    pm.style.top = y + 'px';
+    menuIdx = idx;
+    pm.querySelectorAll('button').forEach(function (b) {
+      b.onclick = function () {
+        var a = b.getAttribute('data-a');
+        tutupMenu();
+        if (a === 'balas') setReply(listTerkirim[idx]);
+        else if (a === 'teruskan') teruskanPesan(idx);
+        else if (a === 'salin') salinPesan(idx);
+        else if (a === 'bintang') bintangPesan(idx);
+        else if (a === 'hapus') hapusPesan(idx);
+      };
+    });
+  }
+
+  // ----- Mode pilih -----
+  function togglePilihMode() {
+    modePilih = !modePilih;
+    if (!modePilih) terpilih = {};
+    var b = document.getElementById('pilihBtn');
+    b.classList.toggle('aktif', modePilih);
+    b.textContent = modePilih ? '✕ Batal' : '☑ Pilih';
+    renderSemua();
+    updatePilihbar();
+  }
+
+  function togglePilih(idx) {
+    if (terpilih[idx]) delete terpilih[idx]; else terpilih[idx] = true;
+    renderSemua();
+    updatePilihbar();
+  }
+
+  function daftarTerpilih() {
+    return Object.keys(terpilih).map(function (i) { return listTerkirim[parseInt(i, 10)]; }).filter(function (m) { return m && !m.pending; });
+  }
+
+  function updatePilihbar() {
+    var n = Object.keys(terpilih).length;
+    document.getElementById('pilihbar').classList.toggle('show', modePilih);
+    document.getElementById('pilihCount').textContent = n + ' dipilih';
+    ['pilihTeruskan', 'pilihSalin', 'pilihBintang', 'pilihHapus'].forEach(function (id) {
+      document.getElementById(id).disabled = (n === 0);
+    });
+    pasangTinggiChat();
+  }
+
+  // ----- Modal + penyimpanan file -----
+  function bukaModal(judul, bodyHtml) {
+    document.getElementById('modalTitle').textContent = judul;
+    document.getElementById('modalBody').innerHTML = bodyHtml;
+    document.getElementById('modal').classList.add('open');
+  }
+
+  function tutupModal() {
+    document.getElementById('modal').classList.remove('open');
+  }
+
+  function fileDiRoom() {
+    var lihat = {};
+    var out = [];
+    lastList.forEach(function (m) {
+      if (!m.fileLink || !m.fileNama) return;
+      if (lihat[m.fileLink]) return;
+      lihat[m.fileLink] = true;
+      out.push(m);
+    });
+    return out.reverse(); // terbaru dulu
+  }
+
+  function bukaStorage() {
+    var files = fileDiRoom();
+    var roomNama = document.getElementById('rhName').textContent || 'room ini';
+    var html = '<input class="msearch" id="cariFile" type="text" placeholder="Cari nama file..." autocomplete="off">';
+    if (!files.length) {
+      html += '<div class="onempty">Belum ada file di room ini. File yang di-upload akan muncul di sini otomatis.</div>';
+    } else {
+      files.forEach(function (m, i) {
+        var ikon = m.fileJenis === 'image' ? '🖼️' : (m.fileJenis === 'video' ? '🎬' : '📄');
+        html += '<div class="mitem" data-i="' + i + '"><span class="mic">' + ikon + '</span>' +
+          '<span class="mname">' + esc(m.fileNama) + '<br><span style="font-size:12px;color:#667781">' + esc(m.nama) + ' · ' + esc(formatWaktu(m.waktu)) + '</span></span>' +
+          '<button type="button" class="makt" data-aksi="buka">Buka</button>' +
+          '<button type="button" class="makt" data-aksi="kirim">Kirim</button></div>';
+      });
+    }
+    bukaModal('📁 File di ' + roomNama + ' (' + files.length + ')', html);
+    window._fileStorage = files;
+    var cari = document.getElementById('cariFile');
+    if (cari) cari.addEventListener('input', function () {
+      var q = cari.value.trim().toLowerCase();
+      document.querySelectorAll('#modalBody .mitem').forEach(function (el) {
+        var nm = el.querySelector('.mname').textContent.toLowerCase();
+        el.style.display = nm.indexOf(q) >= 0 ? '' : 'none';
+      });
+    });
+    document.querySelectorAll('#modalBody .mitem .makt').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var item = b.closest('.mitem');
+        var m = window._fileStorage[parseInt(item.getAttribute('data-i'), 10)];
+        if (!m) return;
+        if (b.getAttribute('data-aksi') === 'buka') {
+          window.open(m.fileLink, '_blank', 'noopener');
+        } else {
+          tutupModal();
+          kirimUlangFile(m);
+        }
+      });
+    });
+  }
+
+  function kirimUlangFile(m) {
+    // Kirim ulang file dari penyimpanan TANPA upload ulang (pakai link Drive yang sama).
+    var data = { room: roomAktif, nama: namaKu(), teks: '', file: { nama: m.fileNama, link: m.fileLink, jenis: m.fileJenis } };
+    api('sendMessage', data, 'POST').then(function () {
+      toast('File dikirim ke chat ✓');
+      muatPesan();
+    }).catch(function () {
+      api('getMessages', { room: roomAktif, nama: namaKu() }).then(function (list) {
+        var ada = list.some(function (x) { return x.fileLink === m.fileLink && x.nama === namaKu(); });
+        toast(ada ? 'File dikirim ke chat ✓' : 'Gagal mengirim file.');
+        if (ada) muatPesan();
+      }).catch(function () { toast('Gagal mengirim file.'); });
+    });
+  }
+
+  // ----- Tombol header + bar pilih + modal -----
+  document.getElementById('fileBtn').addEventListener('click', function () { bukaStorage(); });
+  document.getElementById('pilihBtn').addEventListener('click', function () { togglePilihMode(); });
+  document.getElementById('pilihBatal').addEventListener('click', function () { togglePilihMode(); });
+  document.getElementById('pilihSalin').addEventListener('click', function () {
+    var daftar = daftarTerpilih();
+    if (!daftar.length) return;
+    salinTeks(daftar.map(teksPesan).join('\n\n'), daftar.length + ' pesan disalin ✓');
+  });
+  document.getElementById('pilihTeruskan').addEventListener('click', function () {
+    var daftar = daftarTerpilih();
+    if (!daftar.length) return;
+    var html = '';
+    roomsSaatIni.forEach(function (r) {
+      html += '<button type="button" class="mitem" data-room="' + esc(r.id) + '" data-nama="' + esc(r.name) + '"><span class="mic">' + esc(ikonGrup(r)) + '</span><span class="mname">' + esc(r.name) + (r.id === roomAktif ? ' (room ini)' : '') + '</span></button>';
+    });
+    bukaModal('Teruskan ' + daftar.length + ' pesan ke...', html);
+    document.querySelectorAll('#modalBody .mitem').forEach(function (b) {
+      b.onclick = function () {
+        var roomId = b.getAttribute('data-room');
+        var roomNama = b.getAttribute('data-nama');
+        tutupModal();
+        var i = 0, ok = 0;
+        function next() {
+          if (i >= daftar.length) { toast(ok + '/' + daftar.length + ' diteruskan ke ' + roomNama); togglePilihMode(); return; }
+          kirimTerusan(daftar[i++], roomId).then(function (r) { if (r) ok++; next(); }, next);
+        }
+        next();
+      };
+    });
+  });
+  document.getElementById('pilihBintang').addEventListener('click', function () {
+    var daftar = daftarTerpilih().filter(function (m) { return !bintangSet[kunciPesan(m)]; });
+    if (!daftar.length) { toast('Sudah berbintang semua'); return; }
+    var i = 0;
+    function next() {
+      if (i >= daftar.length) { toast(daftar.length + ' pesan dibintangi ⭐'); muatBintang(); return; }
+      var m = daftar[i++];
+      api('bintang', { room: roomAktif, oleh: namaKu(), nama: m.nama, waktu: m.waktu, teks: m.teks || '', fileNama: m.fileNama || '' }, 'POST')
+        .then(function (r) { if (r && r.bintang) bintangSet[kunciPesan(m)] = true; next(); }, next);
+    }
+    next();
+  });
+  document.getElementById('pilihHapus').addEventListener('click', function () {
+    var daftar = daftarTerpilih();
+    var bisa = daftar.filter(function (m) { return bolehHapus(m); });
+    if (!daftar.length) return;
+    if (!bisa.length) { toast('Tidak ada pesan yang bisa kamu hapus.'); return; }
+    if (!confirm('Hapus ' + bisa.length + ' pesan? Pesan yang dihapus tidak bisa dikembalikan.' + (bisa.length < daftar.length ? ' (' + (daftar.length - bisa.length) + ' pesan orang lain tidak ikut terhapus.)' : ''))) return;
+    var i = 0, ok = 0;
+    function next() {
+      if (i >= bisa.length) { toast(ok + ' pesan dihapus'); togglePilihMode(); muatPesan(); return; }
+      var m = bisa[i++];
+      api('hapusPesan', { room: roomAktif, nama: m.nama, oleh: namaKu(), waktu: m.waktu, teks: m.teks || '', fileNama: m.fileNama || '' }, 'POST')
+        .then(function () { ok++; next(); }, function () { next(); });
+    }
+    next();
+  });
+  document.getElementById('modalClose').addEventListener('click', tutupModal);
+  document.getElementById('modal').addEventListener('click', function (e) { if (e.target === this) tutupModal(); });
+  document.addEventListener('click', function (e) {
+    var pm = document.getElementById('pmenu');
+    if (pm && pm.style.display === 'block' && !pm.contains(e.target)) tutupMenu();
+  });
+
   // Gambar ulang hanya kalau isi berubah (server + pesan yang masih terkirim).
   function renderSemua() {
-    var key = lastList.length + '|' + pending.length + '|' + pending.map(function (p) { return p.teks; }).join('~');
+    var key = lastList.length + '|' + pending.length + '|' + pending.map(function (p) { return p.teks; }).join('~') + '|' + Object.keys(bintangSet).length + '|' + (modePilih ? '1' : '0') + '|' + Object.keys(terpilih).length;
     if (key === lastRenderKey) return;
     var pertama = (lastRenderKey === '');
     lastRenderKey = key;
@@ -1208,12 +1679,21 @@
       namaInput.value = (sesiNama || '').slice(0, 12);
     }
     kunciNama();
+    // Sudah punya nama = blok atas otomatis ke-hidden waktu masuk web (V58),
+    // biar langsung simple dan chat yang kelihatan. Ketuk ▸ di samping nama
+    // untuk buka lagi (ganti nama, perangkat, aturan).
+    if (namaInput.value.trim()) {
+      document.getElementById('atasIsi').classList.add('hidden');
+      var at = document.getElementById('atasToggle');
+      at.textContent = '▸'; at.title = 'Tampilkan';
+    }
     muatRuang();
     muatPesan(true);
     muatUsers();
     heartbeat();
     muatOnline();
     muatPerangkat();
+    muatBintang();
     pasangTinggiChat();
     setTimeout(pasangTinggiChat, 500);
     berhentiInterval();

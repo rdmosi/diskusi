@@ -7,7 +7,7 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f3f4f6; color: #111827; padding-bottom: 0; }
-  header { background: #1f2937; color: #fff; padding: 14px 16px; }
+  header { background: #f0f2f5; color: #111b21; padding: 14px 16px; }
   header h1 { font-size: 20px; }
   header p { font-size: 13px; opacity: .8; margin-top: 2px; }
   .wrap { max-width: 1400px; margin: 0 auto; padding: 12px; }
@@ -41,22 +41,22 @@
   .room.active .rmembers .og { color: rgba(255,255,255,.6); }
   .sectoggle { background: none; border: none; font-size: 14px; cursor: pointer; color: #6b7280; padding: 2px 6px; }
   .onlist.hidden, .rooms.hidden { display: none; }
-  .roomheader { display: flex; gap: 10px; align-items: center; background: #202c33; border: 1px solid #222d34; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; }
+  .roomheader { display: flex; gap: 10px; align-items: center; background: #f0f2f5; border: 1px solid #d1d7db; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; }
   .rh-avatar { width: 40px; height: 40px; border-radius: 50%; background: #00a884; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0; }
   .rh-avatar.emoji { background: transparent; font-size: 30px; }
   .rh-avatar.bisa-klik { cursor: pointer; }
   .rh-avatar.bisa-klik:hover { box-shadow: 0 0 0 2px rgba(0, 168, 132, .55); }
-  .rh-iconbtn { margin-left: auto; background: transparent; border: 1px solid #374045; color: #e9edef; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 16px; flex-shrink: 0; }
-  .rh-iconbtn:hover { background: #2a3942; }
-  .iconpicker { display: none; gap: 6px; flex-wrap: wrap; background: #202c33; border: 1px solid #222d34; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; align-items: center; }
+  .rh-iconbtn { margin-left: auto; background: transparent; border: 1px solid #d1d7db; color: #54656f; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 16px; flex-shrink: 0; }
+  .rh-iconbtn:hover { background: #e9edef; }
+  .iconpicker { display: none; gap: 6px; flex-wrap: wrap; background: #ffffff; border: 1px solid #d1d7db; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; align-items: center; }
   .iconpicker.open { display: flex; }
   .iconpicker button { font-size: 24px; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 4px 8px; cursor: pointer; line-height: 1; }
   .iconpicker button:hover { border-color: #00a884; }
   .iconpicker .ip-reset { font-size: 13px; color: #f15c6d; padding: 6px 10px; }
-  .iconpicker .ip-label { font-size: 13px; color: #8696a0; margin-right: 2px; }
+  .iconpicker .ip-label { font-size: 13px; color: #667781; margin-right: 2px; }
   .rh-info { flex: 1; min-width: 0; }
-  .rh-name { color: #e9edef; font-weight: 600; font-size: 16px; }
-  .rh-members { color: #8696a0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rh-name { color: #111b21; font-weight: 600; font-size: 16px; }
+  .rh-members { color: #667781; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sideclose { background: none; border: none; font-size: 14px; cursor: pointer; color: #6b7280; padding: 2px 6px; }
   .sideclose:hover { color: #dc2626; }
   .sideopen { display: none; width: 100%; background: none; border: 1px dashed #d1d5db; border-radius: 8px; padding: 8px; cursor: pointer; color: #6b7280; font-size: 16px; }
@@ -95,66 +95,66 @@
   .userrow .addbtn.remove:hover { border-color: #dc2626; }
   .sideHint { font-size: 12px; color: #9ca3af; margin-top: 6px; line-height: 1.4; }
   .onempty { color: #9ca3af; font-size: 13px; padding: 6px 2px; }
-  #msgs { background-color: #0b141a; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22360%22%20height%3D%22360%22%20viewBox%3D%220%200%20360%20360%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20opacity%3D%220.07%22%3E%3Crect%20x%3D%2228%22%20y%3D%2230%22%20width%3D%2252%22%20height%3D%2238%22%20rx%3D%2210%22%2F%3E%3Cpath%20d%3D%22M42%2068l-6%2014%2018-14%22%2F%3E%3Cpath%20d%3D%22M150%2026l5%2012%2012%205-12%205-5%2012-5-12-12-5%2012-5z%22%2F%3E%3Cpath%20d%3D%22M300%2062c-15-14-32-10-32%202%200%2010%2012%2018%2032%2030%2020-12%2032-20%2032-30%200-12-17-16-32-2z%22%2F%3E%3Cpath%20d%3D%22M70%20152V122l26-6v32%22%2F%3E%3Ccircle%20cx%3D%2263%22%20cy%3D%22154%22%20r%3D%226%22%2F%3E%3Ccircle%20cx%3D%2289%22%20cy%3D%22148%22%20r%3D%226%22%2F%3E%3Crect%20x%3D%22196%22%20y%3D%22140%22%20width%3D%2256%22%20height%3D%2238%22%20rx%3D%228%22%2F%3E%3Ccircle%20cx%3D%22224%22%20cy%3D%22159%22%20r%3D%2210%22%2F%3E%3Cpath%20d%3D%22M212%20140l6-8h12l6%208%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22162%22%20r%3D%2218%22%2F%3E%3Ccircle%20cx%3D%22299%22%20cy%3D%22157%22%20r%3D%221.8%22%20fill%3D%22%23ffffff%22%20stroke%3D%22none%22%2F%3E%3Ccircle%20cx%3D%22313%22%20cy%3D%22157%22%20r%3D%221.8%22%20fill%3D%22%23ffffff%22%20stroke%3D%22none%22%2F%3E%3Cpath%20d%3D%22M298%20168c3%204%2013%204%2016%200%22%2F%3E%3Cpath%20d%3D%22M62%20262l58-14-20%2048-12-18z%22%2F%3E%3Cpath%20d%3D%22M88%20280l32-32%22%2F%3E%3Cpath%20d%3D%22M232%20250l-14%2022h12l-8%2020%2020-26h-12l8-16z%22%2F%3E%3Cpath%20d%3D%22M312%20260a16%2016%200%201%200%2012%2022%2012%2012%200%201%201-12-22z%22%2F%3E%3Cpath%20d%3D%22M140%20292h36v14a10%2010%200%200%201-10%2010h-16a10%2010%200%200%201-10-10z%22%2F%3E%3Cpath%20d%3D%22M176%20296h8a6%206%200%200%201%200%2012h-8%22%2F%3E%3Cpath%20d%3D%22M152%20284c0-4%204-4%204-8M164%20284c0-4%204-4%204-8%22%2F%3E%3Cpath%20d%3D%22M120%2092h10M125%2087v10%22%2F%3E%3Cpath%20d%3D%22M40%20200h8M44%20196v8%22%2F%3E%3Ccircle%20cx%3D%22330%22%20cy%3D%22100%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22180%22%20cy%3D%2260%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22250%22%20cy%3D%22210%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M20%20320h12M26%20314v12%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); background-size: 360px 360px; border: 1px solid #222d34; border-bottom: none; border-radius: 12px 12px 0 0; min-height: 420px; height: calc(100vh - 290px); overflow-y: auto; padding: 12px 12px 80px; }
+  #msgs { background-color: #efeae2; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22360%22%20height%3D%22360%22%20viewBox%3D%220%200%20360%20360%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23000000%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20opacity%3D%220.07%22%3E%3Crect%20x%3D%2228%22%20y%3D%2230%22%20width%3D%2252%22%20height%3D%2238%22%20rx%3D%2210%22%2F%3E%3Cpath%20d%3D%22M42%2068l-6%2014%2018-14%22%2F%3E%3Cpath%20d%3D%22M150%2026l5%2012%2012%205-12%205-5%2012-5-12-12-5%2012-5z%22%2F%3E%3Cpath%20d%3D%22M300%2062c-15-14-32-10-32%202%200%2010%2012%2018%2032%2030%2020-12%2032-20%2032-30%200-12-17-16-32-2z%22%2F%3E%3Cpath%20d%3D%22M70%20152V122l26-6v32%22%2F%3E%3Ccircle%20cx%3D%2263%22%20cy%3D%22154%22%20r%3D%226%22%2F%3E%3Ccircle%20cx%3D%2289%22%20cy%3D%22148%22%20r%3D%226%22%2F%3E%3Crect%20x%3D%22196%22%20y%3D%22140%22%20width%3D%2256%22%20height%3D%2238%22%20rx%3D%228%22%2F%3E%3Ccircle%20cx%3D%22224%22%20cy%3D%22159%22%20r%3D%2210%22%2F%3E%3Cpath%20d%3D%22M212%20140l6-8h12l6%208%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22162%22%20r%3D%2218%22%2F%3E%3Ccircle%20cx%3D%22299%22%20cy%3D%22157%22%20r%3D%221.8%22%20fill%3D%22%23ffffff%22%20stroke%3D%22none%22%2F%3E%3Ccircle%20cx%3D%22313%22%20cy%3D%22157%22%20r%3D%221.8%22%20fill%3D%22%23ffffff%22%20stroke%3D%22none%22%2F%3E%3Cpath%20d%3D%22M298%20168c3%204%2013%204%2016%200%22%2F%3E%3Cpath%20d%3D%22M62%20262l58-14-20%2048-12-18z%22%2F%3E%3Cpath%20d%3D%22M88%20280l32-32%22%2F%3E%3Cpath%20d%3D%22M232%20250l-14%2022h12l-8%2020%2020-26h-12l8-16z%22%2F%3E%3Cpath%20d%3D%22M312%20260a16%2016%200%201%200%2012%2022%2012%2012%200%201%201-12-22z%22%2F%3E%3Cpath%20d%3D%22M140%20292h36v14a10%2010%200%200%201-10%2010h-16a10%2010%200%200%201-10-10z%22%2F%3E%3Cpath%20d%3D%22M176%20296h8a6%206%200%200%201%200%2012h-8%22%2F%3E%3Cpath%20d%3D%22M152%20284c0-4%204-4%204-8M164%20284c0-4%204-4%204-8%22%2F%3E%3Cpath%20d%3D%22M120%2092h10M125%2087v10%22%2F%3E%3Cpath%20d%3D%22M40%20200h8M44%20196v8%22%2F%3E%3Ccircle%20cx%3D%22330%22%20cy%3D%22100%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22180%22%20cy%3D%2260%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22250%22%20cy%3D%22210%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M20%20320h12M26%20314v12%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); background-size: 360px 360px; border: 1px solid #d1d7db; border-bottom: none; border-radius: 12px 12px 0 0; min-height: 420px; height: calc(100vh - 290px); overflow-y: auto; padding: 12px 12px 80px; }
   .msg { display: flex; gap: 8px; padding: 6px 2px; align-items: flex-start; }
   .msg.saya { justify-content: flex-end; }
   .msg.pending { opacity: .55; }
   .msg .avatar { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 15px; margin-top: 2px; }
-  .msg .bubble { flex: 1; min-width: 0; max-width: 85%; background: #202c33; border-radius: 10px; padding: 8px 10px; }
-  .msg.saya .bubble { background: #005c4b; flex: 0 1 auto; }
-  .msg.saya .text { color: #ffffff; }
-  .msg.saya .meta b { color: #ffffff !important; }
-  .msg.saya .meta { color: rgba(255,255,255,.9); }
-  .msg.saya .replybtn { color: #ffffff; }
-  .msg.saya .replybtn:hover { color: #ffffff; }
-  .msg.saya .quote { color: rgba(255,255,255,.9); }
-  .msg.saya .quote b { color: #ffffff !important; }
-  .msg .meta { font-size: 12px; color: #8696a0; margin-bottom: 2px; }
-  .msg .meta b { color: #e9edef; font-size: 14px; }
-  .msg .text { font-size: 15px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: #e9edef; }
-  .msg .text a, .quote a { color: #53bdeb; text-decoration: none; word-break: break-all; }
+  .msg .bubble { flex: 1; min-width: 0; max-width: 85%; background: #ffffff; border-radius: 10px; padding: 8px 10px; box-shadow: 0 1px 1px rgba(0,0,0,.06); }
+  .msg.saya .bubble { background: #d9fdd3; flex: 0 1 auto; }
+  .msg.saya .text { color: #111b21; }
+  .msg.saya .meta b { color: #111b21 !important; }
+  .msg.saya .meta { color: #667781; }
+  .msg.saya .replybtn { color: #667781; }
+  .msg.saya .replybtn:hover { color: #111b21; }
+  .msg.saya .quote { color: #54656f; }
+  .msg.saya .quote b { color: #111b21 !important; }
+  .msg .meta { font-size: 12px; color: #667781; margin-bottom: 2px; }
+  .msg .meta b { color: #111b21; font-size: 12px; }
+  .msg .text { font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: #111b21; }
+  .msg .text a, .quote a { color: #008069; text-decoration: none; word-break: break-all; }
   .msg .text a:hover, .quote a:hover { text-decoration: underline; }
   .msg img { max-width: 100%; border-radius: 10px; margin-top: 6px; }
   .msg video { max-width: 100%; border-radius: 10px; margin-top: 6px; }
-  .msg a.filelink { display: inline-block; margin-top: 6px; color: #53bdeb; font-size: 14px; }
-  .quote { border-left: 3px solid #53bdeb; background: rgba(255,255,255,.06); border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; font-size: 13px; color: #d1d7db; }
+  .msg a.filelink { display: inline-block; margin-top: 6px; color: #008069; font-size: 14px; }
+  .quote { border-left: 3px solid #00a884; background: rgba(0,0,0,.05); border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; font-size: 12px; color: #54656f; }
   .quote b { display: block; font-size: 12px; margin-bottom: 1px; }
   .quote span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .msg .replybtn { background: none; border: none; color: #8696a0; font-size: 12px; cursor: pointer; padding: 2px 0 0; }
-  .msg .replybtn:hover { color: #e9edef; }
-  .replybar { display: none; background: #202c33; border: 1px solid #222d34; border-left: 3px solid #00a884; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 13px; color: #d1d7db; }
+  .msg .replybtn { background: none; border: none; color: #667781; font-size: 12px; cursor: pointer; padding: 2px 0 0; }
+  .msg .replybtn:hover { color: #111b21; }
+  .replybar { display: none; background: #ffffff; border: 1px solid #d1d7db; border-left: 3px solid #00a884; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 13px; color: #111b21; }
   .replybar.show { display: flex; gap: 8px; align-items: center; }
   .replybar .rb-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .replybar .rb-x { background: none; border: none; cursor: pointer; color: #8696a0; font-size: 14px; flex-shrink: 0; }
-  .empty { color: #8696a0; text-align: center; padding: 40px 0; font-size: 14px; }
-  .composer { margin-top: 0; background: #0b141a; border: 1px solid #222d34; border-top: none; border-radius: 0 0 12px 12px; padding: 10px; position: sticky; bottom: 0; }
+  .replybar .rb-x { background: none; border: none; cursor: pointer; color: #667781; font-size: 14px; flex-shrink: 0; }
+  .empty { color: #667781; text-align: center; padding: 40px 0; font-size: 14px; }
+  .composer { margin-top: 0; background: #f0f2f5; border: 1px solid #d1d7db; border-top: none; border-radius: 0 0 12px 12px; padding: 10px; position: sticky; bottom: 0; }
   .composer .row { display: flex; gap: 8px; align-items: flex-end; }
-  .composer textarea { flex: 1; width: 100%; box-sizing: border-box; border: none; background: #2a3942; color: #e9edef; border-radius: 23px; padding: 12px 14px; font-size: 15px; line-height: 22px; font-family: inherit; resize: none; overflow-y: auto; height: 46px; min-height: 46px; max-height: 120px; }
+  .composer textarea { flex: 1; width: 100%; box-sizing: border-box; border: none; background: #ffffff; color: #111b21; border-radius: 23px; padding: 12px 14px; font-size: 15px; line-height: 22px; font-family: inherit; resize: none; overflow-y: auto; height: 46px; min-height: 46px; max-height: 120px; }
   .composer textarea:focus { outline: none; border: none; }
-  .composer textarea::placeholder { color: #8696a0; }
+  .composer textarea::placeholder { color: #667781; }
   .attachwrap { position: relative; flex-shrink: 0; }
-  .attachbtn { width: 46px; height: 46px; border-radius: 50%; border: none; background: #2a3942; color: #e9edef; font-size: 24px; line-height: 1; cursor: pointer; transition: transform .15s, background .15s; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .attachbtn { width: 46px; height: 46px; border-radius: 50%; border: none; background: #ffffff; color: #54656f; font-size: 24px; line-height: 1; cursor: pointer; transition: transform .15s, background .15s; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .attachbtn.open { transform: rotate(45deg); background: #00a884; }
-  .attachmenu { position: absolute; bottom: 48px; left: 0; background: #233138; border: 1px solid #2a3942; border-radius: 12px; padding: 6px; min-width: 180px; display: none; box-shadow: 0 4px 16px rgba(0,0,0,.4); z-index: 20; }
+  .attachmenu { position: absolute; bottom: 48px; left: 0; background: #ffffff; border: 1px solid #d1d7db; border-radius: 12px; padding: 6px; min-width: 180px; display: none; box-shadow: 0 4px 16px rgba(0,0,0,.15); z-index: 20; }
   .attachmenu.open { display: block; }
-  .attachmenu button { display: block; width: 100%; text-align: left; background: none; border: none; color: #e9edef; font-size: 15px; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
-  .attachmenu button:hover { background: #2a3942; }
-  .filechip { display: none; align-items: center; gap: 8px; background: #2a3942; border-radius: 8px; padding: 6px 10px; font-size: 13px; color: #e9edef; margin-bottom: 8px; }
+  .attachmenu button { display: block; width: 100%; text-align: left; background: none; border: none; color: #111b21; font-size: 15px; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+  .attachmenu button:hover { background: #f0f2f5; }
+  .filechip { display: none; align-items: center; gap: 8px; background: #ffffff; border-radius: 8px; padding: 6px 10px; font-size: 13px; color: #111b21; margin-bottom: 8px; }
   .filechip.show { display: flex; }
   .filechip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .filechip button { background: none; border: none; color: #8696a0; cursor: pointer; font-size: 14px; margin-left: auto; flex-shrink: 0; }
+  .filechip button { background: none; border: none; color: #667781; cursor: pointer; font-size: 14px; margin-left: auto; flex-shrink: 0; }
   .composer button.send { margin-left: auto; background: #00a884; color: #fff; border: none; border-radius: 50%; width: 46px; height: 46px; padding: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
   .composer button.send svg { width: 22px; height: 22px; display: block; }
   .composer button.send:disabled { opacity: .5; cursor: wait; }
   #err { color: #dc2626; font-size: 13px; margin-top: 0; min-height: 0; }
   /* Layar kunci: menutupi seluruh halaman sampai kode masuk ditempel. */
-  #lockscreen { position: fixed; inset: 0; background: #0b141a; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #lockscreen { position: fixed; inset: 0; background: #f0f2f5; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; }
   #lockscreen.hidden { display: none; }
-  .lockcard { background: #111b21; border: 1px solid #222d34; border-radius: 16px; padding: 24px 20px; width: 100%; max-width: 340px; text-align: center; }
-  .lockcard h2 { margin: 0 0 8px; font-size: 20px; color: #e9edef; }
-  .lockcard p { color: #8696a0; font-size: 14px; margin: 0 0 16px; }
-  .lockcard input { width: 100%; box-sizing: border-box; background: #2a3942; border: 1px solid #2a3942; color: #e9edef; border-radius: 10px; padding: 11px 12px; font-size: 16px; margin-bottom: 10px; text-align: center; }
-  .lockcard input::placeholder { color: #8696a0; }
+  .lockcard { background: #ffffff; border: 1px solid #d1d7db; border-radius: 16px; padding: 24px 20px; width: 100%; max-width: 340px; text-align: center; }
+  .lockcard h2 { margin: 0 0 8px; font-size: 20px; color: #111b21; }
+  .lockcard p { color: #667781; font-size: 14px; margin: 0 0 16px; }
+  .lockcard input { width: 100%; box-sizing: border-box; background: #f0f2f5; border: 1px solid #d1d7db; color: #111b21; border-radius: 10px; padding: 11px 12px; font-size: 16px; margin-bottom: 10px; text-align: center; }
+  .lockcard input::placeholder { color: #667781; }
   .lockcard button { width: 100%; background: #00a884; color: #fff; border: none; border-radius: 10px; padding: 12px; font-size: 15px; cursor: pointer; margin-bottom: 10px; }
   .lockcard button:disabled { opacity: .5; cursor: wait; }
   .lockcard .lockinfo { color: #00a884; font-size: 13px; min-height: 18px; margin-bottom: 8px; }
@@ -184,11 +184,11 @@
   /* Scrollbar yang rapi dan selalu kelihatan (V30) — bukan default browser. */
   #msgs::-webkit-scrollbar, .sidebar::-webkit-scrollbar { width: 10px; }
   #msgs::-webkit-scrollbar-track, .sidebar::-webkit-scrollbar-track { background: transparent; }
-  #msgs::-webkit-scrollbar-thumb { background: #3a4a52; border-radius: 999px; border: 2px solid #0b141a; }
-  #msgs::-webkit-scrollbar-thumb:hover { background: #556670; }
+  #msgs::-webkit-scrollbar-thumb { background: #c1c7cd; border-radius: 999px; border: 2px solid #efeae2; }
+  #msgs::-webkit-scrollbar-thumb:hover { background: #a8b0b7; }
   .sidebar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; border: 2px solid #fff; }
   .sidebar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-  #msgs { scrollbar-width: thin; scrollbar-color: #3a4a52 transparent; }
+  #msgs { scrollbar-width: thin; scrollbar-color: #c1c7cd transparent; }
   .sidebar { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
   /* Scrollbar kolom ketik: dihilangkan saja (V38) — tetap bisa discroll pakai keyboard/roda mouse. */
   .composer textarea::-webkit-scrollbar { display: none; }
@@ -649,6 +649,7 @@
         statusEl.textContent = 'Memuat pesan...';
         muatPesan(true);
         muatUsers();
+        pasangTinggiChat();
       };
       wrap.appendChild(b);
       // Tombol ubah nama room (hanya Andi, bukan room Umum).
@@ -898,9 +899,10 @@
     return s.length > n ? s.slice(0, n) + '…' : s;
   }
 
-  // Ubah URL di teks pesan jadi tautan yang bisa diklik (seperti di WhatsApp).
+  // Format isi pesan ala WhatsApp: *tebal* + URL jadi tautan yang bisa diklik.
   function linkify(s) {
-    return esc(s).replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/g, function (url) {
+    var e = esc(s).replace(/\*([^*]+)\*/g, '<b>$1</b>');
+    return e.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/g, function (url) {
       var akhir = '';
       while (url.length && '.,;:!?)]}'.indexOf(url.charAt(url.length - 1)) >= 0) {
         akhir = url.charAt(url.length - 1) + akhir;
@@ -915,7 +917,7 @@
   // Balas pesan: tampilkan bar kutipan di atas kolom tulis.
   function setReply(m) {
     replyTarget = { nama: m.nama, waktu: m.waktu, teks: m.teks, fileNama: m.fileNama };
-    replybarTextEl.textContent = 'Membalas ' + m.nama + ': ' + (m.teks ? potong(m.teks, 80) : (m.fileNama ? '📎 ' + m.fileNama : ''));
+    replybarTextEl.innerHTML = 'Membalas ' + esc(m.nama) + ': ' + (m.teks ? linkify(potong(m.teks, 80)) : (m.fileNama ? '📎 ' + esc(m.fileNama) : ''));
     replybarEl.classList.add('show');
     teksEl.focus();
   }
@@ -927,17 +929,24 @@
 
   document.getElementById('replybarX').addEventListener('click', clearReply);
 
-  // Terangkan warna yang terlalu gelap supaya nama tetap kebaca di background chat yang gelap.
+  // Tema terang: warna asli tiap nama sudah cukup gelap di atas bubble putih/hijau muda.
   function terangWarna(hex) {
     var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
-    if (!m) return '#e9edef';
-    var r = parseInt(m[1].substr(0, 2), 16), g = parseInt(m[1].substr(2, 2), 16), b = parseInt(m[1].substr(4, 2), 16);
-    var lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-    if (lum >= 0.35) return hex;
-    function campur(v) { return Math.round(v + (255 - v) * 0.62); }
-    function hx(v) { var s = v.toString(16); return s.length < 2 ? '0' + s : s; }
-    return '#' + hx(campur(r)) + hx(campur(g)) + hx(campur(b));
+    return m ? hex : '#111b21';
   }
+
+  // Tinggi kolom chat diukur dari layar (bukan tebakan): supaya composer mentok
+  // ke bawah viewport di layar apa pun. Dipanggil saat buka, pindah room, kirim,
+  // dan saat kolom tulis membesar; juga saat ukuran jendela berubah.
+  function pasangTinggiChat() {
+    var composer = document.querySelector('.composer');
+    if (!msgsEl || !composer) return;
+    var atas = msgsEl.getBoundingClientRect().top + window.scrollY;
+    var h = window.innerHeight - atas - composer.offsetHeight;
+    if (h < 200) h = 200;
+    msgsEl.style.height = h + 'px';
+  }
+  window.addEventListener('resize', pasangTinggiChat);
 
   function renderPesan(list) {
     listTerkirim = list;
@@ -960,7 +969,7 @@
         (m.pending ? 'Mengirim...' : esc(formatWaktu(m.waktu))) + '</div>';
       if (m.balas) {
         var isiKutip = m.balas.teks ? linkify(potong(m.balas.teks, 120)) : (m.balas.fileNama ? '📎 ' + esc(m.balas.fileNama) : '');
-        html += '<div class="quote"><b style="color:' + esc(terangWarna(warnaUser[m.balas.nama] || '#8696a0')) + '">' + esc(m.balas.nama || '') + '</b><span>' + isiKutip + '</span></div>';
+        html += '<div class="quote"><b style="color:' + esc(terangWarna(warnaUser[m.balas.nama] || '#667781')) + '">' + esc(m.balas.nama || '') + '</b><span>' + isiKutip + '</span></div>';
       }
       if (m.teks) html += '<div class="text">' + linkify(m.teks) + '</div>';
       if (m.fileLink) {
@@ -1103,6 +1112,7 @@
       filechip.classList.remove('show');
       clearReply();
       muatPesan(true);
+      pasangTinggiChat();
     }
     function gagal(err) {
       pending = pending.filter(function (p) { return p !== itemPending; });
@@ -1151,6 +1161,7 @@
   teksEl.addEventListener('input', function () {
     teksEl.style.height = 'auto';
     teksEl.style.height = Math.min(teksEl.scrollHeight, 120) + 'px';
+    pasangTinggiChat();
   });
 
   document.addEventListener('visibilitychange', function () {
@@ -1189,6 +1200,7 @@
     heartbeat();
     muatOnline();
     muatPerangkat();
+    pasangTinggiChat();
     berhentiInterval();
     intervalPesan = setInterval(function () { muatPesan(false); }, 3000);
     intervalHadir = setInterval(function () { heartbeat(); muatOnline(); muatUsers(); }, 10000);

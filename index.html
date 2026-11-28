@@ -10,7 +10,7 @@
   header { background: #1f2937; color: #fff; padding: 14px 16px; }
   header h1 { font-size: 20px; }
   header p { font-size: 13px; opacity: .8; margin-top: 2px; }
-  .wrap { max-width: 860px; margin: 0 auto; padding: 12px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 12px; }
   .namebar { display: flex; gap: 8px; margin-bottom: 12px; }
   .namebar input { flex: 1; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 15px; }
   .rooms { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -19,9 +19,21 @@
   .room.new { border-style: dashed; color: #4b5563; }
   #status { font-size: 13px; color: #6b7280; margin-bottom: 8px; }
   #status .online { color: #059669; }
+  .layout { display: flex; gap: 12px; align-items: flex-start; }
+  .maincol { flex: 1; min-width: 0; }
+  .sidebar { width: 230px; flex-shrink: 0; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; position: sticky; top: 12px; max-height: 60vh; overflow-y: auto; }
+  .sidebar h3 { font-size: 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .sidebar h3 .toggle { display: none; background: none; border: none; font-size: 16px; cursor: pointer; color: #6b7280; padding: 2px 6px; }
+  .onuser { display: flex; gap: 8px; align-items: center; padding: 6px 2px; font-size: 14px; border-bottom: 1px solid #f3f4f6; word-break: break-word; }
+  .onuser:last-child { border-bottom: none; }
+  .onuser .dot { width: 8px; height: 8px; border-radius: 50%; background: #059669; flex-shrink: 0; }
+  .onuser.viewer { color: #6b7280; }
+  .onuser.viewer .dot { background: #9ca3af; }
+  .onempty { color: #9ca3af; font-size: 13px; padding: 6px 2px; }
   #msgs { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; min-height: 320px; max-height: 60vh; overflow-y: auto; padding: 12px; }
   .msg { padding: 8px 4px; border-bottom: 1px solid #f3f4f6; }
   .msg:last-child { border-bottom: none; }
+  .msg.pending { opacity: .55; }
   .msg .meta { font-size: 12px; color: #6b7280; margin-bottom: 2px; }
   .msg .meta b { color: #111827; font-size: 14px; }
   .msg .text { font-size: 15px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
@@ -37,6 +49,13 @@
   .composer button.send:disabled { opacity: .5; cursor: wait; }
   #err { color: #dc2626; font-size: 13px; margin-top: 8px; min-height: 16px; }
   footer { text-align: center; color: #9ca3af; font-size: 12px; padding: 16px; }
+  @media (max-width: 760px) {
+    .layout { flex-direction: column; }
+    .sidebar { width: 100%; position: static; max-height: none; }
+    .sidebar h3 .toggle { display: inline; }
+    .sidebar.collapsed .onlist { display: none; }
+    #msgs { max-height: 55vh; }
+  }
 </style>
 </head>
 <body>
@@ -50,16 +69,24 @@
   </div>
   <div class="rooms" id="rooms"></div>
   <div id="status">Memuat...</div>
-  <div id="msgs"><div class="empty">Memuat pesan...</div></div>
-  <div class="composer">
-    <textarea id="teks" rows="2" maxlength="1000" placeholder="Tulis pesan..."></textarea>
-    <div class="row">
-      <label class="filelabel">📎 <span id="filelabel">Lampirkan file (maks 10 MB)</span>
-        <input id="file" type="file" hidden>
-      </label>
-      <button class="send" id="kirim">Kirim</button>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <h3><span id="onlineTitle">👥 Online</span><button class="toggle" id="sideToggle" type="button">▾</button></h3>
+      <div class="onlist" id="onlist"><div class="onempty">Memuat...</div></div>
+    </aside>
+    <div class="maincol">
+      <div id="msgs"><div class="empty">Memuat pesan...</div></div>
+      <div class="composer">
+        <textarea id="teks" rows="2" maxlength="1000" placeholder="Tulis pesan..."></textarea>
+        <div class="row">
+          <label class="filelabel">📎 <span id="filelabel">Lampirkan file (maks 10 MB)</span>
+            <input id="file" type="file" hidden>
+          </label>
+          <button class="send" id="kirim">Kirim</button>
+        </div>
+        <div id="err"></div>
+      </div>
     </div>
-    <div id="err"></div>
   </div>
 </div>
 <footer>Koda standby — panggil @Koda kalau butuh bantuan &middot; Disimpan di Google Drive</footer>
@@ -79,12 +106,23 @@
   var fileLabel = document.getElementById('filelabel');
   var errEl = document.getElementById('err');
   var kirimBtn = document.getElementById('kirim');
-  var lastCount = -1;
+  var lastList = [];
+  var pending = [];
+  var lastOnline = { orang: 0, penonton: 0 };
+  var lastRenderKey = '';
   var memuat = false;
+
+  // ID unik per browser (tetap walau tanpa nama) — dipakai heartbeat kehadiran.
+  var vid = localStorage.getItem('rd_vid');
+  if (!vid) {
+    vid = 'v' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    localStorage.setItem('rd_vid', vid);
+  }
 
   namaInput.value = localStorage.getItem('rd_nama') || '';
   namaInput.addEventListener('change', function () {
     localStorage.setItem('rd_nama', namaInput.value.trim());
+    heartbeat();
   });
 
   function esc(s) {
@@ -95,6 +133,15 @@
 
   function tampilErr(pesan) {
     errEl.textContent = pesan || '';
+  }
+
+  var BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  function formatWaktu(w) {
+    var d = new Date(w);
+    if (isNaN(d.getTime())) return w || '';
+    var jam = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    if (d.toDateString() === new Date().toDateString()) return jam;
+    return d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + jam;
   }
 
   // Panggil API: baca lewat GET, tulis lewat POST (text/plain supaya tanpa preflight CORS).
@@ -128,13 +175,47 @@
     });
   }
 
+  function updateStatus() {
+    statusEl.innerHTML = '<span class="online">● Online</span> &middot; ' + lastOnline.orang + ' orang &middot; ' +
+      lastOnline.penonton + ' penonton &middot; ' + lastList.length + ' pesan';
+  }
+
+  function renderOnline(list) {
+    var named = list.filter(function (u) { return !u.viewer; });
+    var viewers = list.filter(function (u) { return u.viewer; });
+    lastOnline = { orang: named.length, penonton: viewers.length };
+    document.getElementById('onlineTitle').textContent = '👥 Online (' + list.length + ')';
+    var html = '';
+    named.forEach(function (u) {
+      html += '<div class="onuser"><span class="dot"></span>' + esc(u.nama) + '</div>';
+    });
+    viewers.forEach(function () {
+      html += '<div class="onuser viewer"><span class="dot"></span>👁 Penonton</div>';
+    });
+    if (!html) html = '<div class="onempty">Belum ada yang online.</div>';
+    document.getElementById('onlist').innerHTML = html;
+    updateStatus();
+  }
+
+  function heartbeat() {
+    api('heartbeat', { nama: namaInput.value.trim(), vid: vid }, 'POST').catch(function () {});
+  }
+
+  function muatOnline() {
+    api('getOnline').then(renderOnline).catch(function () {});
+  }
+
+  document.getElementById('sideToggle').addEventListener('click', function () {
+    document.getElementById('sidebar').classList.toggle('collapsed');
+  });
+
   function renderRooms(rooms) {
     roomsEl.innerHTML = '';
     rooms.forEach(function (r) {
       var b = document.createElement('button');
       b.className = 'room' + (r.id === roomAktif ? ' active' : '');
       b.textContent = r.name;
-      b.onclick = function () { roomAktif = r.id; lastCount = -1; renderRooms(rooms); muatPesan(true); };
+      b.onclick = function () { roomAktif = r.id; lastRenderKey = ''; renderRooms(rooms); muatPesan(true); };
       roomsEl.appendChild(b);
     });
     var nb = document.createElement('button');
@@ -144,7 +225,7 @@
       var nama = prompt('Nama ruang baru:');
       if (!nama) return;
       api('createRoom', { nama: nama }, 'POST')
-        .then(function (r) { roomAktif = r.id; muatRuang(); lastCount = -1; muatPesan(true); })
+        .then(function (r) { roomAktif = r.id; muatRuang(); lastRenderKey = ''; muatPesan(true); })
         .catch(function (e) { tampilErr('Gagal membuat ruang: ' + e.message); });
     };
     roomsEl.appendChild(nb);
@@ -163,7 +244,8 @@
     }
     var html = '';
     list.forEach(function (m) {
-      html += '<div class="msg"><div class="meta"><b>' + esc(m.nama) + '</b> &middot; ' + esc(m.waktu) + '</div>';
+      html += '<div class="msg' + (m.pending ? ' pending' : '') + '"><div class="meta"><b>' + esc(m.nama) + '</b> &middot; ' +
+        (m.pending ? 'Mengirim...' : esc(formatWaktu(m.waktu))) + '</div>';
       if (m.teks) html += '<div class="text">' + esc(m.teks) + '</div>';
       if (m.fileLink) {
         if (m.fileJenis === 'image') {
@@ -179,7 +261,15 @@
     });
     var dekatBawah = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 120;
     msgsEl.innerHTML = html;
-    if (dekatBawah || lastCount === -1) msgsEl.scrollTop = msgsEl.scrollHeight;
+    if (dekatBawah || lastRenderKey === '') msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+
+  // Gambar ulang hanya kalau isi berubah (server + pesan yang masih terkirim).
+  function renderSemua() {
+    var key = lastList.length + '|' + pending.length + '|' + pending.map(function (p) { return p.teks; }).join('~');
+    if (key === lastRenderKey) return;
+    lastRenderKey = key;
+    renderPesan(lastList.concat(pending));
   }
 
   function muatPesan(paksa) {
@@ -188,11 +278,13 @@
     api('getMessages', { room: roomAktif })
       .then(function (list) {
         memuat = false;
-        statusEl.innerHTML = '<span class="online">● Online</span> &middot; ' + list.length + ' pesan';
-        if (paksa || list.length !== lastCount) {
-          renderPesan(list);
-          lastCount = list.length;
-        }
+        lastList = list;
+        // Hapus pesan pending yang sudah muncul di server.
+        pending = pending.filter(function (p) {
+          return !list.some(function (m) { return m.nama === p.nama && m.teks === p.teks; });
+        });
+        updateStatus();
+        renderSemua();
       })
       .catch(function (e) {
         memuat = false;
@@ -216,16 +308,23 @@
     tampilErr('');
     kirimBtn.disabled = true;
     kirimBtn.textContent = 'Mengirim...';
+    // Tampilkan langsung (optimistis) supaya tidak terasa delay.
+    var itemPending = f
+      ? { nama: nama, teks: '📎 ' + f.name + ' — mengunggah...', pending: true }
+      : { nama: nama, teks: teks, pending: true };
+    pending.push(itemPending);
+    renderSemua();
     function selesai() {
       kirimBtn.disabled = false;
       kirimBtn.textContent = 'Kirim';
       teksEl.value = '';
       fileEl.value = '';
       fileLabel.textContent = 'Lampirkan file (maks 10 MB)';
-      lastCount = -1;
       muatPesan(true);
     }
     function gagal(err) {
+      pending = pending.filter(function (p) { return p !== itemPending; });
+      renderSemua();
       tampilErr('Gagal mengirim: ' + err.message);
       kirimBtn.disabled = false;
       kirimBtn.textContent = 'Kirim';
@@ -251,9 +350,16 @@
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); kirimBtn.click(); }
   });
 
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) { heartbeat(); muatOnline(); muatPesan(false); }
+  });
+
   muatRuang();
   muatPesan(true);
-  setInterval(function () { muatPesan(false); }, 4000);
+  heartbeat();
+  muatOnline();
+  setInterval(function () { muatPesan(false); }, 3000);
+  setInterval(function () { heartbeat(); muatOnline(); }, 20000);
 </script>
 </body>
 </html>

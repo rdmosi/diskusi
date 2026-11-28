@@ -67,12 +67,19 @@ function route_(action, d) {
     case 'getMessages': return apiGetMessages(d.room || d.roomId || 'umum');
     case 'sendMessage': return apiSendMessage(d.room || d.roomId, d.nama || d.name, d.teks || d.text);
     case 'uploadFile': return apiUploadFile(d);
+    case 'heartbeat': return apiHeartbeat(d);
+    case 'getOnline': return apiGetOnline();
     default: throw new Error('Aksi tidak dikenal: ' + action);
   }
 }
 
 function setup_() {
   var ss = SpreadsheetApp.openById(SHEET_ID);
+  // Zona waktu Sheet harus WIB, kalau tidak jam pesan tersimpan +7 jam (string WIB
+  // di-parse sebagai UTC) dan tampil di situs sebagai besok pagi.
+  if (ss.getSpreadsheetTimeZone() !== 'Asia/Jakarta') {
+    ss.setSpreadsheetTimeZone('Asia/Jakarta');
+  }
   var pesan = ss.getSheetByName('Pesan');
   if (!pesan) {
     pesan = ss.getSheets()[0];
@@ -94,11 +101,40 @@ function setup_() {
   if (!adaUmum) {
     ruang.appendRow(['umum', 'Umum', new Date()]);
   }
+  // Tab Online: kehadiran pengunjung (VID unik per browser, Nama, Terakhir).
+  var online = ss.getSheetByName('Online');
+  if (!online) {
+    online = ss.insertSheet('Online');
+    online.appendRow(['VID', 'Nama', 'Terakhir']);
+  }
   // Hapus Sheet1 bawaan kalau masih ada dan kosong
   var sheet1 = ss.getSheetByName('Sheet1');
-  if (sheet1 && sheet1.getLastRow() === 0 && ss.getSheets().length > 2) {
+  if (sheet1 && sheet1.getLastRow() === 0 && ss.getSheets().length > 3) {
     ss.deleteSheet(sheet1);
   }
+}
+
+// Satu kali saja (jalankan dari editor): geser mundur 7 jam semua Waktu yang
+// tercatat di masa depan — itu baris lama yang tersimpan saat zona waktu Sheet
+// masih UTC, sehingga jamnya tampil +7 jam. Aman diulang: hanya baris yang
+// waktunya masih di masa depan yang digeser.
+function migrateTimes_() {
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+  var sh = ss.getSheetByName('Pesan');
+  if (!sh || sh.getLastRow() < 2) return 'tidak ada baris';
+  var now = new Date().getTime();
+  var range = sh.getRange(2, 1, sh.getLastRow() - 1, 1);
+  var vals = range.getValues();
+  var fixed = 0;
+  for (var i = 0; i < vals.length; i++) {
+    var d = vals[i][0];
+    if (d instanceof Date && d.getTime() > now) {
+      vals[i][0] = new Date(d.getTime() - 7 * 3600 * 1000);
+      fixed++;
+    }
+  }
+  if (fixed) range.setValues(vals);
+  return 'diperbaiki: ' + fixed + ' baris';
 }
 
 function sheetPesan_() {
@@ -142,6 +178,51 @@ function apiGetRooms() {
     if (rows[i][0]) out.push({ id: String(rows[i][0]), name: String(rows[i][1]) });
   }
   if (!out.length) out.push({ id: 'umum', name: 'Umum' });
+  return out;
+}
+
+function sheetOnline_() {
+  setup_();
+  return SpreadsheetApp.openById(SHEET_ID).getSheetByName('Online');
+}
+
+function apiHeartbeat(d) {
+  var vid = clean_(d.vid, 40);
+  if (!vid) throw new Error('ID pengunjung tidak diisi.');
+  var nama = clean_(d.nama || d.name, 30); // kosong = penonton tanpa nama
+  var sh = sheetOnline_();
+  var last = sh.getLastRow();
+  var now = new Date();
+  if (last >= 2) {
+    var vids = sh.getRange(2, 1, last - 1, 1).getValues();
+    for (var i = 0; i < vids.length; i++) {
+      if (String(vids[i][0]) === vid) {
+        sh.getRange(i + 2, 2, 1, 2).setValues([[nama, now]]);
+        return { ok: true };
+      }
+    }
+  }
+  sh.appendRow([vid, nama, now]);
+  return { ok: true };
+}
+
+// Siapa yang online: heartbeat < 60 detik lalu. Baris > 10 menit dibersihkan.
+function apiGetOnline() {
+  var sh = sheetOnline_();
+  var last = sh.getLastRow();
+  var out = [];
+  if (last < 2) return out;
+  var now = new Date().getTime();
+  var rows = sh.getRange(2, 1, last - 1, 3).getValues();
+  for (var i = rows.length - 1; i >= 0; i--) {
+    var t = rows[i][2];
+    var ms = (t instanceof Date) ? t.getTime() : Date.parse(String(t));
+    if (!ms) { sh.deleteRow(i + 2); continue; }
+    if (now - ms > 10 * 60 * 1000) { sh.deleteRow(i + 2); continue; }
+    if (now - ms <= 60 * 1000) {
+      out.push({ nama: String(rows[i][1] || ''), viewer: !String(rows[i][1] || '').trim() });
+    }
+  }
   return out;
 }
 

@@ -446,6 +446,8 @@ function apiRemoveMember(roomId, nama) {
   }
   cache_().remove('anggota_' + String(roomId));
   cache_().remove('rooms_' + key);
+  cache_().remove('rooms_andi');
+  cache_().remove('rooms_koda');
   return { ok: true };
 }
 
@@ -490,6 +492,8 @@ function apiDeleteRoom(roomId, nama) {
   cache_().remove('anggota_' + roomId);
   cache_().remove('msg_' + roomId);
   cache_().remove('rooms_' + key);
+  cache_().remove('rooms_andi');
+  cache_().remove('rooms_koda');
   return { ok: true };
 }
 

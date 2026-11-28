@@ -182,12 +182,9 @@
   .sidebar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
   #msgs { scrollbar-width: thin; scrollbar-color: #3a4a52 transparent; }
   .sidebar { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
-  /* Scrollbar kolom ketik: tipis dan menyamar dengan latar (V37). */
-  .composer textarea::-webkit-scrollbar { width: 6px; }
-  .composer textarea::-webkit-scrollbar-track { background: transparent; }
-  .composer textarea::-webkit-scrollbar-thumb { background: #4a5a64; border-radius: 999px; }
-  .composer textarea::-webkit-scrollbar-thumb:hover { background: #5b6b76; }
-  .composer textarea { scrollbar-width: thin; scrollbar-color: #4a5a64 transparent; }
+  /* Scrollbar kolom ketik: dihilangkan saja (V38) — tetap bisa discroll pakai keyboard/roda mouse. */
+  .composer textarea::-webkit-scrollbar { display: none; }
+  .composer textarea { scrollbar-width: none; }
   .lockcard form { display: contents; }
 </style>
 </head>

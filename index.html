@@ -578,9 +578,11 @@
   // ketuk ☰ untuk membuka lagi.
   document.getElementById('sideClose').addEventListener('click', function () {
     document.getElementById('sidebar').classList.add('closed');
+    pasangTinggiChat();
   });
   document.getElementById('sideOpen').addEventListener('click', function () {
     document.getElementById('sidebar').classList.remove('closed');
+    pasangTinggiChat();
   });
 
   // Tombol hidden per bagian (Online / Offline / Semua User): ketuk ▾ di

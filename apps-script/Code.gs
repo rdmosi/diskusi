@@ -108,7 +108,10 @@ function route_(action, d) {
 function setup_() {
   // Jalur cepat: kalau setup sudah pernah jalan <6 jam lalu, lewati semua cek
   // Sheet — ini yang bikin tiap panggilan API lambat sebelumnya.
-  if (cacheGet_('setup_ok')) return;
+  // Kunci cache dinaikkan tiap ada tab baru (v11: Perangkat) supaya setup penuh
+  // jalan sekali dan tab barunya dibuat — kalau tidak, cache lama bikin tab baru
+  // tidak pernah dibuat sampai cache 6 jam kedaluwarsa.
+  if (cacheGet_('setup_ok_v11')) return;
   var ss = SpreadsheetApp.openById(SHEET_ID);
   // Zona waktu Sheet harus WIB, kalau tidak jam pesan tersimpan +7 jam (string WIB
   // di-parse sebagai UTC) dan tampil di situs sebagai besok pagi.
@@ -166,7 +169,7 @@ function setup_() {
   if (sheet1 && sheet1.getLastRow() === 0 && ss.getSheets().length > 3) {
     ss.deleteSheet(sheet1);
   }
-  cachePut_('setup_ok', '1', CACHE_TTL_SETUP);
+  cachePut_('setup_ok_v11', '1', CACHE_TTL_SETUP);
 }
 
 // Satu kali saja (jalankan dari editor): geser mundur 7 jam semua Waktu yang

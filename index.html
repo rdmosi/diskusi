@@ -988,10 +988,11 @@
     // "pertama" dicek di renderPesan setelah key diubah, jadi tidak pernah jalan.
     if (pertama && lastList.length) {
       msgsEl.scrollTop = msgsEl.scrollHeight;
-      setTimeout(function () {
-        var dekatBawah = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 120;
-        if (dekatBawah) msgsEl.scrollTop = msgsEl.scrollHeight;
-      }, 500);
+      // V46: scroll ulang TANPA guard dekatBawah — gambar (thumbnail Drive) yang
+      // telat load bikin tinggi konten nambah setelah scroll pertama, dan guard
+      // lama justru membatalkan scroll ulang tepat saat dibutuhkan.
+      setTimeout(function () { msgsEl.scrollTop = msgsEl.scrollHeight; }, 500);
+      setTimeout(function () { msgsEl.scrollTop = msgsEl.scrollHeight; }, 1500);
     }
   }
 

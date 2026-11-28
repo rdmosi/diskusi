@@ -101,10 +101,10 @@
   #msgs { background-color: #efeae2; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22360%22%20height%3D%22360%22%20viewBox%3D%220%200%20360%20360%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23000000%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20opacity%3D%220.07%22%3E%3Crect%20x%3D%2228%22%20y%3D%2230%22%20width%3D%2252%22%20height%3D%2238%22%20rx%3D%2210%22%2F%3E%3Cpath%20d%3D%22M42%2068l-6%2014%2018-14%22%2F%3E%3Cpath%20d%3D%22M150%2026l5%2012%2012%205-12%205-5%2012-5-12-12-5%2012-5z%22%2F%3E%3Cpath%20d%3D%22M300%2062c-15-14-32-10-32%202%200%2010%2012%2018%2032%2030%2020-12%2032-20%2032-30%200-12-17-16-32-2z%22%2F%3E%3Cpath%20d%3D%22M70%20152V122l26-6v32%22%2F%3E%3Ccircle%20cx%3D%2263%22%20cy%3D%22154%22%20r%3D%226%22%2F%3E%3Ccircle%20cx%3D%2289%22%20cy%3D%22148%22%20r%3D%226%22%2F%3E%3Crect%20x%3D%22196%22%20y%3D%22140%22%20width%3D%2256%22%20height%3D%2238%22%20rx%3D%228%22%2F%3E%3Ccircle%20cx%3D%22224%22%20cy%3D%22159%22%20r%3D%2210%22%2F%3E%3Cpath%20d%3D%22M212%20140l6-8h12l6%208%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22162%22%20r%3D%2218%22%2F%3E%3Ccircle%20cx%3D%22299%22%20cy%3D%22157%22%20r%3D%221.8%22%20fill%3D%22%23ffffff%22%20stroke%3D%22none%22%2F%3E%3Ccircle%20cx%3D%22313%22%20cy%3D%22157%22%20r%3D%221.8%22%20fill%3D%22%23ffffff%22%20stroke%3D%22none%22%2F%3E%3Cpath%20d%3D%22M298%20168c3%204%2013%204%2016%200%22%2F%3E%3Cpath%20d%3D%22M62%20262l58-14-20%2048-12-18z%22%2F%3E%3Cpath%20d%3D%22M88%20280l32-32%22%2F%3E%3Cpath%20d%3D%22M232%20250l-14%2022h12l-8%2020%2020-26h-12l8-16z%22%2F%3E%3Cpath%20d%3D%22M312%20260a16%2016%200%201%200%2012%2022%2012%2012%200%201%201-12-22z%22%2F%3E%3Cpath%20d%3D%22M140%20292h36v14a10%2010%200%200%201-10%2010h-16a10%2010%200%200%201-10-10z%22%2F%3E%3Cpath%20d%3D%22M176%20296h8a6%206%200%200%201%200%2012h-8%22%2F%3E%3Cpath%20d%3D%22M152%20284c0-4%204-4%204-8M164%20284c0-4%204-4%204-8%22%2F%3E%3Cpath%20d%3D%22M120%2092h10M125%2087v10%22%2F%3E%3Cpath%20d%3D%22M40%20200h8M44%20196v8%22%2F%3E%3Ccircle%20cx%3D%22330%22%20cy%3D%22100%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22180%22%20cy%3D%2260%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22250%22%20cy%3D%22210%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M20%20320h12M26%20314v12%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); background-size: 360px 360px; border: 1px solid #d1d7db; border-bottom: none; border-radius: 12px 12px 0 0; min-height: 420px; height: calc(100vh - 290px); overflow-y: auto; padding: 12px; }
   .msg { display: flex; gap: 8px; padding: 6px 2px; align-items: flex-start; }
   .msg.saya { justify-content: flex-end; }
-  .msg.pending { opacity: .55; }
+  .msg.pending { opacity: .75; }
   .msg .avatar { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 15px; margin-top: 2px; }
   .msg .bubble { flex: 1; min-width: 0; max-width: 85%; background: #ffffff; border-radius: 10px; padding: 8px 10px; box-shadow: 0 1px 1px rgba(0,0,0,.06); }
-  .msg.saya .bubble { background: #d9fdd3; flex: 0 1 auto; }
+  .msg.saya .bubble { background: #c8f0b8; border: 1px solid #a9dc9b; opacity: 1; flex: 0 1 auto; }
   .msg.saya .text { color: #111b21; }
   .msg.saya .meta b { color: #111b21 !important; }
   .msg.saya .meta { color: #667781; }
@@ -183,6 +183,11 @@
   .attachmenu.open { display: block; }
   .attachmenu button { display: block; width: 100%; text-align: left; background: none; border: none; color: #111b21; font-size: 15px; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
   .attachmenu button:hover { background: #f0f2f5; }
+  .emojipanel { position: absolute; bottom: 48px; left: 0; background: #ffffff; border: 1px solid #d1d7db; border-radius: 12px; padding: 8px; width: 264px; display: none; box-shadow: 0 4px 16px rgba(0,0,0,.4); z-index: 20; }
+  .emojipanel.open { display: block; }
+  .emojipanel .egrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+  .emojipanel .egrid button { background: none; border: none; font-size: 22px; line-height: 1.5; cursor: pointer; padding: 3px 0; border-radius: 8px; }
+  .emojipanel .egrid button:hover { background: #f0f2f5; }
   .filechip { display: none; align-items: center; gap: 8px; background: #ffffff; border-radius: 8px; padding: 6px 10px; font-size: 13px; color: #111b21; margin-bottom: 8px; }
   .filechip.show { display: flex; }
   .filechip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -302,6 +307,7 @@
           <div class="rh-name" id="rhName">Umum</div>
           <div class="rh-members" id="rhMembers"></div>
         </div>
+        <button class="rh-btn" id="bintangBtn" type="button" title="Pesan berbintang di room ini">⭐ Berbintang</button>
         <button class="rh-btn" id="fileBtn" type="button" title="Lihat file di room ini">📁 File</button>
         <button class="rh-btn" id="pilihBtn" type="button" title="Pilih beberapa pesan">☑ Pilih</button>
       </div>
@@ -324,6 +330,10 @@
               <button type="button" data-kind="media">📷 Foto / Video</button>
               <button type="button" data-kind="doc">📄 Dokumen</button>
             </div>
+          </div>
+          <div class="attachwrap">
+            <button class="attachbtn" id="emojiBtn" type="button" title="Emoticon">😊</button>
+            <div class="emojipanel" id="emojiPanel"><div class="egrid" id="emojiGrid"></div></div>
           </div>
           <textarea id="teks" rows="1" maxlength="1000" placeholder="Tulis pesan..."></textarea>
           <button class="send" id="kirim" title="Kirim" aria-label="Kirim"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg></button>
@@ -1114,8 +1124,20 @@
   function namaKu() { return namaInput.value.trim(); }
 
   // Identitas pesan (dipakai bintang + hapus + verifikasi): room + waktu + pengirim + teks + file.
+  // Waktu dinormalisasi ke 'yyyy-MM-dd HH:mm:ss' (WIB) supaya kunci pesan
+  // cocok dengan yang disimpan backend di tab Bintang (V59): getMessages
+  // mengembalikan waktu sebagai string Date ("Sun Nov 29 2026 04:47:23
+  // GMT+0700..."), sedangkan getBintang mengembalikan yang sudah
+  // dinormalisasi — tanpa ini, badge ⭐ dan status "Hapus bintang" tidak
+  // pernah cocok.
+  function waktuKunci(w) {
+    var d = new Date(w);
+    if (isNaN(d.getTime())) return String(w || '');
+    function p(n) { return ('0' + n).slice(-2); }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
   function kunciPesan(m) {
-    return (m.room || roomAktif) + '|' + (m.waktu || '') + '|' + (m.nama || '') + '|' + String(m.teks || '').slice(0, 120) + '|' + (m.fileNama || '');
+    return (m.room || roomAktif) + '|' + waktuKunci(m.waktu) + '|' + (m.nama || '') + '|' + String(m.teks || '').slice(0, 120) + '|' + (m.fileNama || '');
   }
 
   function toast(pesan) {
@@ -1401,6 +1423,44 @@
     });
   }
 
+  // Daftar bintang khusus room ini (V59): dibuka dari tombol ⭐ di header,
+  // ada di setiap forum (publik maupun grup). Ketuk item untuk lompat ke
+  // pesan itu di chat (kalau pesannya masih ada di tampilan saat ini).
+  function bukaBintangRoom() {
+    var roomNama = document.getElementById('rhName').textContent || 'room ini';
+    var daftar = bintangList.filter(function (b) { return b.room === roomAktif; });
+    var html = '';
+    if (!daftar.length) {
+      html = '<div class="onempty">Belum ada pesan berbintang di room ini. Ketuk ⋮ di sebuah pesan lalu "Beri bintang" untuk menandainya.</div>';
+    } else {
+      daftar.forEach(function (b, i) {
+        var isi = b.teks ? potong(b.teks, 80) : ('📎 ' + (b.fileNama || ''));
+        html += '<div class="mitem" data-i="' + i + '"><span class="mic">⭐</span>' +
+          '<span class="mname">' + esc(isi) + '<br><span style="font-size:12px;color:#667781">' + esc(b.pengirim || '') + ' · ' + esc(formatWaktu(b.waktu)) + '</span></span></div>';
+      });
+    }
+    bukaModal('⭐ Berbintang di ' + roomNama + ' (' + daftar.length + ')', html);
+    window._bintangRoom = daftar;
+    document.querySelectorAll('#modalBody .mitem').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var b = window._bintangRoom[parseInt(el.getAttribute('data-i'), 10)];
+        if (!b) return;
+        var kunci = kunciPesan({ room: b.room, waktu: b.waktu, nama: b.pengirim, teks: b.teks, fileNama: b.fileNama });
+        var idx = -1;
+        for (var i = 0; i < lastList.length; i++) {
+          if (kunciPesan(lastList[i]) === kunci) { idx = i; break; }
+        }
+        tutupModal();
+        if (idx >= 0) {
+          var node = msgsEl.querySelector('.msg[data-i="' + idx + '"]');
+          if (node) node.scrollIntoView({ block: 'center' });
+        } else {
+          toast('Pesan itu sudah lama, tidak ada di tampilan saat ini.');
+        }
+      });
+    });
+  }
+
   function kirimUlangFile(m) {
     // Kirim ulang file dari penyimpanan TANPA upload ulang (pakai link Drive yang sama).
     var data = { room: roomAktif, nama: namaKu(), teks: '', file: { nama: m.fileNama, link: m.fileLink, jenis: m.fileJenis } };
@@ -1417,6 +1477,7 @@
   }
 
   // ----- Tombol header + bar pilih + modal -----
+  document.getElementById('bintangBtn').addEventListener('click', function () { bukaBintangRoom(); });
   document.getElementById('fileBtn').addEventListener('click', function () { bukaStorage(); });
   document.getElementById('pilihBtn').addEventListener('click', function () { togglePilihMode(); });
   document.getElementById('pilihBatal').addEventListener('click', function () { togglePilihMode(); });
@@ -1568,6 +1629,38 @@
       fileEl.click();
     });
   });
+  // Panel emoticon (V60): ketuk 😊 lalu ketuk emotnya — disisipkan di posisi
+  // kursor pada kolom chat. Panel tetap terbuka supaya bisa pilih beberapa.
+  var EMOJI = ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😋','😛','😝','😜','🤪','😎','🤩','🥳','😏','😒','😔','😟','🙁','😣','😖','😫','😩','🥺','😢','😭','😤','😡','🤯','😳','😱','😨','😰','😥','🤗','🤔','👍','👎','🙏','❤️','🔥','🎉','😴','🤝','💪'];
+  var emojiBtn = document.getElementById('emojiBtn');
+  var emojiPanel = document.getElementById('emojiPanel');
+  var emojiGrid = document.getElementById('emojiGrid');
+  EMOJI.forEach(function (e) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = e;
+    b.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (teksEl.disabled) { namaInput.focus(); return; }
+      var start = teksEl.selectionStart || 0;
+      var end = teksEl.selectionEnd || 0;
+      var v = teksEl.value;
+      teksEl.value = v.slice(0, start) + e + v.slice(end);
+      var pos = start + e.length;
+      teksEl.focus();
+      teksEl.setSelectionRange(pos, pos);
+      teksEl.dispatchEvent(new Event('input'));
+    });
+    emojiGrid.appendChild(b);
+  });
+  emojiBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    emojiPanel.classList.toggle('open');
+  });
+  document.addEventListener('click', function () {
+    emojiPanel.classList.remove('open');
+  });
+
   document.getElementById('filechipX').addEventListener('click', function () {
     fileEl.value = '';
     filechip.classList.remove('show');

@@ -28,12 +28,15 @@
   .room .rname { display: flex; align-items: center; gap: 6px; }
   .room .rcount { background: rgba(0,0,0,.12); border-radius: 999px; padding: 1px 7px; font-size: 12px; margin-left: auto; flex-shrink: 0; }
   .room.active .rcount { background: rgba(255,255,255,.25); }
-  .room .rmembers { font-size: 12px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room .rmembers { font-size: 12px; color: #6b7280; display: flex; flex-direction: column; gap: 2px; }
   .room.active .rmembers { color: rgba(255,255,255,.75); }
-  .rmembers .gdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #059669; margin-right: 3px; }
+  .rmembers .mline { display: flex; align-items: center; }
+  .rmembers .gdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #059669; margin-right: 5px; flex-shrink: 0; }
   .rmembers .gdot.off { background: #9ca3af; }
-  .rmembers .og { color: #9ca3af; font-size: 11px; margin-right: 4px; }
+  .rmembers .og { color: #9ca3af; font-size: 11px; }
   .room.active .rmembers .og { color: rgba(255,255,255,.6); }
+  .sectoggle { background: none; border: none; font-size: 14px; cursor: pointer; color: #6b7280; padding: 2px 6px; }
+  .onlist.hidden, .rooms.hidden { display: none; }
   .roomheader { display: flex; gap: 10px; align-items: center; background: #202c33; border: 1px solid #222d34; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; }
   .rh-avatar { width: 40px; height: 40px; border-radius: 50%; background: #00a884; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0; }
   .rh-info { flex: 1; min-width: 0; }
@@ -162,11 +165,11 @@
       <div class="sideinner" id="sideInner">
       <h3><span id="groupsTitle">💬 Grup</span><span><button class="toggle" id="sideToggle" type="button" title="Ringkas daftar">▾</button><button class="sideclose" id="sideClose" type="button" title="Tutup daftar">✕</button></span></h3>
       <div class="rooms" id="rooms"></div>
-      <h3><span id="onlineTitle">👥 Online</span></h3>
+      <h3><span id="onlineTitle">👥 Online</span><button class="sectoggle" data-target="onlist" type="button" title="Sembunyikan">▾</button></h3>
       <div class="onlist" id="onlist"><div class="onempty">Memuat...</div></div>
-      <h3 class="sideSecTitle"><span id="offlineTitle">💤 Offline</span></h3>
+      <h3 class="sideSecTitle"><span id="offlineTitle">💤 Offline</span><button class="sectoggle" data-target="offlist" type="button" title="Sembunyikan">▾</button></h3>
       <div class="onlist" id="offlist"><div class="onempty">Memuat...</div></div>
-      <h3 class="sideSecTitle"><span id="usersTitle">👥 Semua User</span></h3>
+      <h3 class="sideSecTitle"><span id="usersTitle">👥 Semua User</span><button class="sectoggle" data-target="usersList" type="button" title="Sembunyikan">▾</button></h3>
       <div class="onlist" id="usersList"><div class="onempty">Memuat...</div></div>
       <div class="sideHint" id="usersHint"></div>
       </div>
@@ -422,6 +425,18 @@
     document.getElementById('sidebar').classList.remove('closed');
   });
 
+  // Tombol hidden per bagian (Online / Offline / Semua User): ketuk ▾ di
+  // samping judul untuk menutup isi bagiannya ke atas, ketuk ▸ untuk buka lagi.
+  document.querySelectorAll('.sectoggle').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var target = document.getElementById(btn.getAttribute('data-target'));
+      if (!target) return;
+      var sembunyi = target.classList.toggle('hidden');
+      btn.textContent = sembunyi ? '▸' : '▾';
+      btn.title = sembunyi ? 'Tampilkan' : 'Sembunyikan';
+    });
+  });
+
   function renderRooms(rooms) {
     roomsSaatIni = rooms;
     roomsEl.innerHTML = '';
@@ -543,23 +558,24 @@
     }
   }
 
-  // "Online Grup": di tiap grup (bar kiri) tampil siapa saja anggotanya dan
-  // statusnya — titik hijau = online, abu-abu = offline. Berlaku untuk grup
-  // lama maupun baru, karena diisi dari data room + data online terbaru.
+  // "Online Grup": anggota grup yang AKTIF ditampilkan susun ke bawah
+  // (satu baris per anggota, titik hijau = online, abu-abu = offline).
+  // Grup lain tertutup — pindah grup = yang lama tutup otomatis, yang baru kebuka.
+  // Berlaku untuk grup lama maupun baru, karena diisi dari data room + data online terbaru.
   function renderGroupMembers() {
     if (!roomsSaatIni.length) return;
     var semuaUser = lastUsersList.map(function (u) { return u.nama; });
     document.querySelectorAll('.rmembers').forEach(function (el) {
       var rid = el.getAttribute('data-room');
       var r = roomsSaatIni.filter(function (x) { return x.id === rid; })[0];
-      if (!r) return;
+      if (!r || r.id !== roomAktif) { el.innerHTML = ''; return; }
       var names = r.privat ? (r.anggota || []) : semuaUser;
       if (!names.length) { el.innerHTML = ''; return; }
-      var html = '<span class="og">Online Grup</span> ';
+      var html = '<span class="og">Online Grup</span>';
       html += names.map(function (nm) {
         var on = !!lastOnlineNames[nm.toLowerCase()];
-        return '<span class="gdot' + (on ? '' : ' off') + '"></span>' + esc(nm);
-      }).join(' ');
+        return '<span class="mline"><span class="gdot' + (on ? '' : ' off') + '"></span>' + esc(nm) + '</span>';
+      }).join('');
       el.innerHTML = html;
     });
   }

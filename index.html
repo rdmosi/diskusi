@@ -191,16 +191,6 @@
   /* Scrollbar kolom ketik: dihilangkan saja (V38) — tetap bisa discroll pakai keyboard/roda mouse. */
   .composer textarea::-webkit-scrollbar { display: none; }
   .composer textarea { scrollbar-width: none; }
-  /* Desktop: kolom chat mengisi layar, composer nempel di bawah (V41).
-     Sama seperti V31, TAPI tanpa min-height:0 — supaya di layar pendek halaman
-     tetap bisa discroll dan composer tidak hilang (pelajaran V36). */
-  @media (min-width: 761px) {
-    body { min-height: 100vh; display: flex; flex-direction: column; }
-    .wrap { flex: 1; display: flex; flex-direction: column; width: 100%; }
-    .layout { flex: 1; align-items: stretch; }
-    .maincol { display: flex; flex-direction: column; }
-    #msgs { flex: 1; height: auto; min-height: 420px; }
-  }
   .lockcard form { display: contents; }
 </style>
 </head>

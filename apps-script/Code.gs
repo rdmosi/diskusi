@@ -97,6 +97,7 @@ function route_(action, d) {
     case 'addMember': return apiAddMember(d.room || d.roomId, d.nama || d.name);
     case 'removeMember': return apiRemoveMember(d.room || d.roomId, d.nama || d.name);
     case 'deleteRoom': return apiDeleteRoom(d.room || d.roomId, d.nama || d.name);
+    case 'renameRoom': return apiRenameRoom(d.room || d.roomId, d.nama || d.name, d.oleh || d.creator);
     default: throw new Error('Aksi tidak dikenal: ' + action);
   }
 }
@@ -446,6 +447,35 @@ function apiRemoveMember(roomId, nama) {
   }
   cache_().remove('anggota_' + String(roomId));
   cache_().remove('rooms_' + key);
+  cache_().remove('rooms_andi');
+  cache_().remove('rooms_koda');
+  return { ok: true };
+}
+
+// Ubah nama room. Hanya Andi dan Koda. Room Umum tidak bisa diubah namanya.
+function apiRenameRoom(roomId, namaBaru, oleh) {
+  roomId = clean_(roomId, 40);
+  namaBaru = clean_(namaBaru, 40);
+  oleh = clean_(oleh, 30);
+  var key = oleh.toLowerCase();
+  if (key !== 'andi' && key !== 'koda') throw new Error('Hanya Andi dan Koda yang boleh mengubah nama room.');
+  if (roomId === 'umum') throw new Error('Room Umum tidak bisa diubah namanya.');
+  if (!namaBaru) throw new Error('Nama room baru wajib diisi.');
+  var sh = sheetRuang_();
+  var last = sh.getLastRow();
+  var ketemu = false;
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, 1).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][0]) === roomId) {
+        sh.getRange(i + 2, 2, 1, 1).setValues([[namaBaru]]);
+        ketemu = true;
+        break;
+      }
+    }
+  }
+  if (!ketemu) throw new Error('Ruang tidak ditemukan.');
+  cache_().remove('ruang_' + roomId);
   cache_().remove('rooms_andi');
   cache_().remove('rooms_koda');
   return { ok: true };

@@ -24,6 +24,8 @@
   .roomwrap { display: inline-flex; gap: 2px; align-items: center; }
   .roomdel { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; color: #9ca3af; cursor: pointer; font-size: 11px; line-height: 1; flex-shrink: 0; }
   .roomdel:hover { color: #dc2626; border-color: #dc2626; }
+  .roomedit { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; color: #9ca3af; cursor: pointer; font-size: 11px; line-height: 1; flex-shrink: 0; }
+  .roomedit:hover { color: #1f2937; border-color: #1f2937; }
   #status { font-size: 13px; color: #6b7280; margin-bottom: 8px; }
   #status .online { color: #059669; }
   .layout { display: flex; gap: 12px; align-items: flex-start; }
@@ -286,6 +288,32 @@
         muatUsers();
       };
       wrap.appendChild(b);
+      // Tombol ubah nama room (hanya Andi/Koda, bukan room Umum).
+      if (bolehHapus && r.id !== 'umum') {
+        var edt = document.createElement('button');
+        edt.className = 'roomedit';
+        edt.textContent = '✎';
+        edt.title = 'Ubah nama room "' + r.name + '"';
+        edt.onclick = function () {
+          var baru = prompt('Ubah nama room "' + r.name + '" menjadi:', r.name);
+          if (baru === null) return;
+          baru = baru.trim();
+          if (!baru || baru === r.name) return;
+          function selesaiRename() { muatRuang(); }
+          api('renameRoom', { room: r.id, nama: baru, oleh: namaInput.value.trim() }, 'POST')
+            .then(selesaiRename)
+            .catch(function () {
+              // Respons POST Google sering 411 padahal tulisannya berhasil — verifikasi lewat GET.
+              setTimeout(function () {
+                api('getRooms', { nama: namaInput.value.trim() }).then(function (list) {
+                  var rm = list.filter(function (x) { return x.id === r.id; })[0];
+                  if (rm && rm.name === baru) selesaiRename(); else tampilErr('Gagal mengubah nama room.');
+                }).catch(function () { tampilErr('Gagal mengubah nama room.'); });
+              }, 1500);
+            });
+        };
+        wrap.appendChild(edt);
+      }
       // Tombol hapus room (hanya Andi/Koda, bukan room Umum).
       if (bolehHapus && r.id !== 'umum') {
         var del = document.createElement('button');

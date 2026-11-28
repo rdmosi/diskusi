@@ -24,10 +24,27 @@
   .aturan summary { cursor: pointer; font-weight: 600; font-size: 14px; }
   .aturan ol { margin: 8px 0 2px 20px; line-height: 1.6; }
   .aturan li { margin-bottom: 4px; }
-  .room { flex: 1; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 14px; text-align: left; min-width: 0; }
+  .room { flex: 1; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 8px 10px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 14px; text-align: left; min-width: 0; }
+  .room .rname { display: flex; align-items: center; gap: 6px; }
   .room .rcount { background: rgba(0,0,0,.12); border-radius: 999px; padding: 1px 7px; font-size: 12px; margin-left: auto; flex-shrink: 0; }
   .room.active .rcount { background: rgba(255,255,255,.25); }
-  .roomanggota { font-size: 13px; color: #6b7280; margin: -4px 0 12px; }
+  .room .rmembers { font-size: 12px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room.active .rmembers { color: rgba(255,255,255,.75); }
+  .rmembers .gdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #059669; margin-right: 3px; }
+  .rmembers .gdot.off { background: #9ca3af; }
+  .rmembers .og { color: #9ca3af; font-size: 11px; margin-right: 4px; }
+  .room.active .rmembers .og { color: rgba(255,255,255,.6); }
+  .roomheader { display: flex; gap: 10px; align-items: center; background: #202c33; border: 1px solid #222d34; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; }
+  .rh-avatar { width: 40px; height: 40px; border-radius: 50%; background: #00a884; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0; }
+  .rh-info { flex: 1; min-width: 0; }
+  .rh-name { color: #e9edef; font-weight: 600; font-size: 16px; }
+  .rh-members { color: #8696a0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sideclose { background: none; border: none; font-size: 14px; cursor: pointer; color: #6b7280; padding: 2px 6px; }
+  .sideclose:hover { color: #dc2626; }
+  .sideopen { display: none; width: 100%; background: none; border: 1px dashed #d1d5db; border-radius: 8px; padding: 8px; cursor: pointer; color: #6b7280; font-size: 16px; }
+  .sidebar.closed { width: 48px; padding: 8px 6px; }
+  .sidebar.closed .sideinner, .sidebar.closed .sideclose { display: none; }
+  .sidebar.closed .sideopen { display: block; }
   .room.active { background: #1f2937; color: #fff; border-color: #1f2937; }
   .room.new { border-style: dashed; color: #4b5563; }
   .roomwrap { display: flex; gap: 2px; align-items: center; width: 100%; }
@@ -106,8 +123,10 @@
     .sidebar.collapsed .onlist, .sidebar.collapsed .rooms { display: none; }
     /* Pindah room langsung dari atas chat — tanpa scroll ke bawah. */
     .roomsMobile { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
-    .roomsMobile .room { flex: 0 0 auto; padding: 6px 12px; border-radius: 999px; font-size: 13px; }
+    .roomsMobile .room { flex: 0 0 auto; flex-direction: row; padding: 6px 12px; border-radius: 999px; font-size: 13px; }
     .roomsMobile .room .rcount { margin-left: 4px; }
+    .roomsMobile .rmembers { display: none; }
+    .sidebar.closed { width: 48px; }
     #msgs { height: calc(100dvh - 330px); min-height: 340px; }
     .namebar input, .composer textarea { font-size: 16px; }
     .composer button.send { padding: 12px 22px; }
@@ -136,11 +155,12 @@
       <li><b>Tugas khusus</b> (video, foto, caption) dikumpulkan di <b>folder masing-masing</b> yang sudah diarahkan di rumah (mis. video ke Drive yang disediakan). Khusus <b>Tim Riset</b>: paparkan dulu di sini, setelah <b>disetujui Koda</b> baru dieksekusi Tim. Aturan ini hanya untuk tugas khusus, di luar kerjaan harian.</li>
     </ol>
   </details>
-  <div class="roomanggota" id="roomanggota"></div>
   <div id="status">Memuat...</div>
   <div class="layout">
     <aside class="sidebar" id="sidebar">
-      <h3><span id="groupsTitle">💬 Grup</span><button class="toggle" id="sideToggle" type="button">▾</button></h3>
+      <button class="sideopen" id="sideOpen" type="button" title="Buka daftar">☰</button>
+      <div class="sideinner" id="sideInner">
+      <h3><span id="groupsTitle">💬 Grup</span><span><button class="toggle" id="sideToggle" type="button" title="Ringkas daftar">▾</button><button class="sideclose" id="sideClose" type="button" title="Tutup daftar">✕</button></span></h3>
       <div class="rooms" id="rooms"></div>
       <h3><span id="onlineTitle">👥 Online</span></h3>
       <div class="onlist" id="onlist"><div class="onempty">Memuat...</div></div>
@@ -149,9 +169,17 @@
       <h3 class="sideSecTitle"><span id="usersTitle">👥 Semua User</span></h3>
       <div class="onlist" id="usersList"><div class="onempty">Memuat...</div></div>
       <div class="sideHint" id="usersHint"></div>
+      </div>
     </aside>
     <div class="maincol">
       <div class="roomsMobile" id="roomsMobile"></div>
+      <div class="roomheader" id="roomheader">
+        <div class="rh-avatar" id="rhAvatar">U</div>
+        <div class="rh-info">
+          <div class="rh-name" id="rhName">Umum</div>
+          <div class="rh-members" id="rhMembers"></div>
+        </div>
+      </div>
       <div id="msgs"><div class="empty">Memuat pesan...</div></div>
       <div class="composer">
         <div class="replybar" id="replybar"><span class="rb-text" id="replybarText"></span><button class="rb-x" id="replybarX" type="button" title="Batal membalas">✕</button></div>
@@ -355,6 +383,7 @@
     lastOnlineNames = {};
     named.forEach(function (u) { lastOnlineNames[u.nama.toLowerCase()] = true; });
     renderOffline();
+    renderGroupMembers();
     updateStatus();
   }
 
@@ -384,6 +413,15 @@
     document.getElementById('sidebar').classList.toggle('collapsed');
   });
 
+  // Tutup total daftar kiri (✕) supaya halaman tidak kepanjangan ke bawah;
+  // ketuk ☰ untuk membuka lagi.
+  document.getElementById('sideClose').addEventListener('click', function () {
+    document.getElementById('sidebar').classList.add('closed');
+  });
+  document.getElementById('sideOpen').addEventListener('click', function () {
+    document.getElementById('sidebar').classList.remove('closed');
+  });
+
   function renderRooms(rooms) {
     roomsSaatIni = rooms;
     roomsEl.innerHTML = '';
@@ -396,7 +434,7 @@
       var b = document.createElement('button');
       b.className = 'room' + (r.id === roomAktif ? ' active' : '');
       var jmlAnggota = (r.anggota || []).length;
-      b.innerHTML = esc((r.privat ? '🔒 ' : '🌐 ') + r.name) + (r.privat && jmlAnggota ? ' <span class="rcount">' + jmlAnggota + '</span>' : '');
+      b.innerHTML = '<span class="rname">' + esc((r.privat ? '🔒 ' : '🌐 ') + r.name) + (r.privat && jmlAnggota ? ' <span class="rcount">' + jmlAnggota + '</span>' : '') + '</span><span class="rmembers" data-room="' + esc(r.id) + '"></span>';
       b.title = r.privat ? ('Anggota: ' + (r.anggota || []).join(', ')) : 'Room publik — semua orang bisa lihat';
       b.onclick = function () {
         roomAktif = r.id;
@@ -464,21 +502,20 @@
       // Chip pindah room khusus HP (di atas chat, bisa di-scroll ke samping).
       var chip = document.createElement('button');
       chip.className = 'room' + (r.id === roomAktif ? ' active' : '');
-      chip.innerHTML = esc((r.privat ? '🔒 ' : '🌐 ') + r.name) + (r.privat && jmlAnggota ? ' <span class="rcount">' + jmlAnggota + '</span>' : '');
+      chip.innerHTML = '<span class="rname">' + esc((r.privat ? '🔒 ' : '🌐 ') + r.name) + (r.privat && jmlAnggota ? ' <span class="rcount">' + jmlAnggota + '</span>' : '') + '</span><span class="rmembers" data-room="' + esc(r.id) + '"></span>';
       chip.onclick = b.onclick;
       roomsMobileEl.appendChild(chip);
     });
-    // Baris anggota room aktif: siapa saja di dalamnya.
+    // Header grup gaya WhatsApp: nama grup + anggotanya di atas chat.
     var aktif = rooms.filter(function (r) { return r.id === roomAktif; })[0];
-    var raEl = document.getElementById('roomanggota');
     if (aktif) {
-      if (aktif.privat) {
-        var namaAnggota = (aktif.anggota || []).join(', ');
-        raEl.textContent = '👥 Anggota ' + aktif.name + ': ' + (namaAnggota || '—');
-      } else {
-        raEl.textContent = '🌐 Room publik — semua orang bisa lihat dan ikut ngobrol.';
-      }
-    } else { raEl.textContent = ''; }
+      document.getElementById('rhAvatar').textContent = (aktif.name || 'U').trim().charAt(0).toUpperCase();
+      document.getElementById('rhName').textContent = (aktif.privat ? '🔒 ' : '🌐 ') + aktif.name;
+      document.getElementById('rhMembers').textContent = aktif.privat
+        ? ('Anggota: ' + ((aktif.anggota || []).join(', ') || '—'))
+        : 'Room publik — semua orang bisa lihat dan ikut ngobrol.';
+    }
+    renderGroupMembers();
     // Tombol buat room baru (hanya Andi) — pilih terkunci (🔒) atau publik (🌐).
     if (saya === 'andi') {
       var nb = document.createElement('button');
@@ -506,6 +543,27 @@
     }
   }
 
+  // "Online Grup": di tiap grup (bar kiri) tampil siapa saja anggotanya dan
+  // statusnya — titik hijau = online, abu-abu = offline. Berlaku untuk grup
+  // lama maupun baru, karena diisi dari data room + data online terbaru.
+  function renderGroupMembers() {
+    if (!roomsSaatIni.length) return;
+    var semuaUser = lastUsersList.map(function (u) { return u.nama; });
+    document.querySelectorAll('.rmembers').forEach(function (el) {
+      var rid = el.getAttribute('data-room');
+      var r = roomsSaatIni.filter(function (x) { return x.id === rid; })[0];
+      if (!r) return;
+      var names = r.privat ? (r.anggota || []) : semuaUser;
+      if (!names.length) { el.innerHTML = ''; return; }
+      var html = '<span class="og">Online Grup</span> ';
+      html += names.map(function (nm) {
+        var on = !!lastOnlineNames[nm.toLowerCase()];
+        return '<span class="gdot' + (on ? '' : ' off') + '"></span>' + esc(nm);
+      }).join(' ');
+      el.innerHTML = html;
+    });
+  }
+
   function muatRuang() {
     api('getRooms', { nama: namaInput.value.trim() })
       .then(renderRooms)
@@ -521,7 +579,12 @@
     document.getElementById('usersTitle').textContent = '👥 Semua User (' + list.length + ')';
     lastUsersList = list;
     renderOffline();
+    renderGroupMembers();
     var room = roomsSaatIni.filter(function (r) { return r.id === roomAktif; })[0];
+    // Header grup: kalau room-nya publik, anggotanya = semua user yang dikenal.
+    if (room && !room.privat && list.length) {
+      document.getElementById('rhMembers').textContent = 'Anggota: ' + list.map(function (u) { return u.nama; }).join(', ');
+    }
     var privat = !!(room && room.privat);
     var saya = namaInput.value.trim().toLowerCase();
     var bolehKelola = (saya === 'andi');
@@ -582,14 +645,16 @@
         b.disabled = true;
         api('hapusUser', { nama: nm, oleh: namaInput.value.trim(), vid: vid }, 'POST')
           .then(function () { muatUsers(); muatOnline(); })
-          .catch(function () {
+          .catch(function (e) {
             // Respons POST Google sering 411 padahal tulisannya berhasil — verifikasi lewat GET.
+            // Kalau memang gagal, tampilkan alasan aslinya supaya jelas (mis. perangkat belum terdaftar).
+            var alasan = (e && e.message) ? (': ' + e.message) : '';
             setTimeout(function () {
               api('getUsers', { room: roomAktif }).then(function (list2) {
                 var masihAda = list2.some(function (x) { return x.nama.toLowerCase() === nm.toLowerCase(); });
                 if (!masihAda) { muatUsers(); muatOnline(); }
-                else { tampilErr('Gagal menghapus user.'); b.disabled = false; }
-              }).catch(function () { tampilErr('Gagal menghapus user.'); b.disabled = false; });
+                else { tampilErr('Gagal menghapus user' + alasan + '.'); b.disabled = false; }
+              }).catch(function () { tampilErr('Gagal menghapus user' + alasan + '.'); b.disabled = false; });
             }, 1500);
           });
       };

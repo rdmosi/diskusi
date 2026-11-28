@@ -19,6 +19,7 @@
   .lockbar .devlist button { padding: 1px 8px; font-size: 12px; margin-left: 4px; }
   .namebar input { flex: 1; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 15px; }
   .rooms { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
+  .roomsMobile { display: none; }
   .aturan { background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; }
   .aturan summary { cursor: pointer; font-weight: 600; font-size: 14px; }
   .aturan ol { margin: 8px 0 2px 20px; line-height: 1.6; }
@@ -95,12 +96,21 @@
   footer { text-align: center; color: #9ca3af; font-size: 12px; padding: 16px; }
   @media (max-width: 760px) {
     .wrap { padding: 8px; }
+    header { padding: 10px 12px; }
+    header h1 { font-size: 18px; }
+    header p { display: none; }
     .layout { flex-direction: column; }
     .maincol { order: -1; }
     .sidebar { width: 100%; position: static; max-height: none; }
     .sidebar h3 .toggle { display: inline; }
     .sidebar.collapsed .onlist, .sidebar.collapsed .rooms { display: none; }
-    #msgs { height: calc(100dvh - 400px); min-height: 300px; }
+    /* Pindah room langsung dari atas chat — tanpa scroll ke bawah. */
+    .roomsMobile { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+    .roomsMobile .room { flex: 0 0 auto; padding: 6px 12px; border-radius: 999px; font-size: 13px; }
+    .roomsMobile .room .rcount { margin-left: 4px; }
+    #msgs { height: calc(100dvh - 330px); min-height: 340px; }
+    .namebar input, .composer textarea { font-size: 16px; }
+    .composer button.send { padding: 12px 22px; }
     .msg .bubble { max-width: 90%; }
     .msg .avatar { width: 32px; height: 32px; font-size: 14px; }
   }
@@ -141,6 +151,7 @@
       <div class="sideHint" id="usersHint"></div>
     </aside>
     <div class="maincol">
+      <div class="roomsMobile" id="roomsMobile"></div>
       <div id="msgs"><div class="empty">Memuat pesan...</div></div>
       <div class="composer">
         <div class="replybar" id="replybar"><span class="rb-text" id="replybarText"></span><button class="rb-x" id="replybarX" type="button" title="Batal membalas">✕</button></div>
@@ -167,6 +178,7 @@
   var roomsSaatIni = [];
   var namaInput = document.getElementById('nama');
   var roomsEl = document.getElementById('rooms');
+  var roomsMobileEl = document.getElementById('roomsMobile'); // chip pindah room khusus HP
   var usersEl = document.getElementById('usersList');
   var usersHintEl = document.getElementById('usersHint');
   var msgsEl = document.getElementById('msgs');
@@ -350,7 +362,7 @@
   function renderOffline() {
     var offEl = document.getElementById('offlist');
     if (!offEl) return;
-    var off = lastUsersList.filter(function (u) { return !lastOnlineNames[u.nama.toLowerCase()]; });
+    var off = lastUsersList.filter(function (u) { var k = u.nama.toLowerCase(); return k !== 'koda' && !lastOnlineNames[k]; });
     document.getElementById('offlineTitle').textContent = '💤 Offline (' + off.length + ')';
     if (!off.length) { offEl.innerHTML = '<div class="onempty">Semua user sedang online.</div>'; return; }
     var html = '';
@@ -375,6 +387,7 @@
   function renderRooms(rooms) {
     roomsSaatIni = rooms;
     roomsEl.innerHTML = '';
+    roomsMobileEl.innerHTML = '';
     var saya = namaInput.value.trim().toLowerCase();
     var bolehKelola = (saya === 'andi');
     rooms.forEach(function (r) {
@@ -448,6 +461,12 @@
         wrap.appendChild(del);
       }
       roomsEl.appendChild(wrap);
+      // Chip pindah room khusus HP (di atas chat, bisa di-scroll ke samping).
+      var chip = document.createElement('button');
+      chip.className = 'room' + (r.id === roomAktif ? ' active' : '');
+      chip.innerHTML = esc((r.privat ? '🔒 ' : '🌐 ') + r.name) + (r.privat && jmlAnggota ? ' <span class="rcount">' + jmlAnggota + '</span>' : '');
+      chip.onclick = b.onclick;
+      roomsMobileEl.appendChild(chip);
     });
     // Baris anggota room aktif: siapa saja di dalamnya.
     var aktif = rooms.filter(function (r) { return r.id === roomAktif; })[0];
@@ -786,6 +805,10 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) { heartbeat(); muatOnline(); muatPesan(false); }
   });
+
+  // Di HP, sidebar (Grup/Online/Offline/User) mulai tertutup supaya halaman
+  // tidak terlalu panjang — ketuk ▾ di samping "💬 Grup" untuk membuka.
+  if (window.innerWidth <= 760) document.getElementById('sidebar').classList.add('collapsed');
 
   muatRuang();
   muatPesan(true);

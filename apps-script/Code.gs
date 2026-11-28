@@ -735,7 +735,7 @@ function apiGetUsers(roomId) {
       var nm = String(rows[i][2] || '').trim();
       if (!nm) continue;
       var key = nm.toLowerCase();
-      if (key === 'koda' || key === 'tes koda' || blokir[key]) continue;
+      if (key === 'tes koda' || blokir[key]) continue;
       if (!names[key]) names[key] = { nama: nm, terakhir: '' };
       if (rows[i][0]) names[key].terakhir = String(rows[i][0]);
     }
@@ -748,7 +748,7 @@ function apiGetUsers(roomId) {
       var nmO = String(rowsO[j][1] || '').trim();
       if (!nmO) continue;
       var keyO = nmO.toLowerCase();
-      if (keyO === 'koda' || keyO === 'tes koda' || blokir[keyO]) continue;
+      if (keyO === 'tes koda' || blokir[keyO]) continue;
       if (!names[keyO]) names[keyO] = { nama: nmO, terakhir: '' };
     }
   }

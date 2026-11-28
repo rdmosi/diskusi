@@ -39,6 +39,15 @@
   .onlist.hidden, .rooms.hidden { display: none; }
   .roomheader { display: flex; gap: 10px; align-items: center; background: #202c33; border: 1px solid #222d34; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; }
   .rh-avatar { width: 40px; height: 40px; border-radius: 50%; background: #00a884; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0; }
+  .rh-avatar.emoji { background: transparent; font-size: 30px; }
+  .rh-iconbtn { margin-left: auto; background: transparent; border: 1px solid #374045; color: #e9edef; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 16px; flex-shrink: 0; }
+  .rh-iconbtn:hover { background: #2a3942; }
+  .iconpicker { display: none; gap: 6px; flex-wrap: wrap; background: #202c33; border: 1px solid #222d34; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; align-items: center; }
+  .iconpicker.open { display: flex; }
+  .iconpicker button { font-size: 24px; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 4px 8px; cursor: pointer; line-height: 1; }
+  .iconpicker button:hover { border-color: #00a884; }
+  .iconpicker .ip-reset { font-size: 13px; color: #f15c6d; padding: 6px 10px; }
+  .iconpicker .ip-label { font-size: 13px; color: #8696a0; margin-right: 2px; }
   .rh-info { flex: 1; min-width: 0; }
   .rh-name { color: #e9edef; font-weight: 600; font-size: 16px; }
   .rh-members { color: #8696a0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -212,12 +221,14 @@
     <div class="maincol">
       <div class="roomsMobile" id="roomsMobile"></div>
       <div class="roomheader" id="roomheader">
-        <div class="rh-avatar" id="rhAvatar">U</div>
+        <div class="rh-avatar emoji" id="rhAvatar">🌐</div>
         <div class="rh-info">
           <div class="rh-name" id="rhName">Umum</div>
           <div class="rh-members" id="rhMembers"></div>
         </div>
+        <button class="rh-iconbtn" id="rhIconBtn" type="button" title="Ubah ikon grup" style="display:none">🎨</button>
       </div>
+      <div class="iconpicker" id="iconPicker"></div>
       <div id="msgs"><div class="empty">Memuat pesan...</div></div>
       <div class="composer">
         <div class="replybar" id="replybar"><span class="rb-text" id="replybarText"></span><button class="rb-x" id="replybarX" type="button" title="Batal membalas">✕</button></div>
@@ -501,6 +512,38 @@
     });
   });
 
+  // Ikon grup: dari Sheet, atau default (Umum → 🌐, lainnya 👥 ala WhatsApp).
+  var IKON_GRUP = ['👥', '🌐', '🔭', '📱', '🎬', '📸', '🎮', '💡', '📚', '🔥'];
+  function ikonGrup(r) {
+    if (r.ikon) return r.ikon;
+    if (r.id === 'umum') return '🌐';
+    return '👥';
+  }
+
+  // Pilih ikon grup (hanya Andi) — POST setIcon lalu verifikasi lewat GET
+  // (respons POST Google sering 411 padahal tulisannya berhasil).
+  function pilihIkon(ikon) {
+    var id = roomAktif;
+    api('setIcon', { room: id, ikon: ikon, oleh: namaInput.value.trim(), vid: vid }, 'POST')
+      .then(function () {
+        document.getElementById('iconPicker').classList.remove('open');
+        document.getElementById('iconPicker').innerHTML = '';
+        muatRuang();
+      })
+      .catch(function () {
+        setTimeout(function () {
+          api('getRooms', { nama: namaInput.value.trim() }).then(function (list) {
+            var rm = list.filter(function (x) { return x.id === id; })[0];
+            if (rm && (rm.ikon || '') === ikon) {
+              document.getElementById('iconPicker').classList.remove('open');
+              document.getElementById('iconPicker').innerHTML = '';
+              muatRuang();
+            } else tampilErr('Gagal mengubah ikon grup.');
+          }).catch(function () { tampilErr('Gagal mengubah ikon grup.'); });
+        }, 1500);
+      });
+  }
+
   function renderRooms(rooms) {
     roomsSaatIni = rooms;
     roomsEl.innerHTML = '';
@@ -513,7 +556,7 @@
       var b = document.createElement('button');
       b.className = 'room' + (r.id === roomAktif ? ' active' : '');
       var jmlAnggota = (r.anggota || []).length;
-      b.innerHTML = '<span class="rname">' + esc((r.privat ? '🔒 ' : '🌐 ') + r.name) + (r.privat && jmlAnggota ? ' <span class="rcount">' + jmlAnggota + '</span>' : '') + '</span><span class="rmembers" data-room="' + esc(r.id) + '"></span>';
+      b.innerHTML = '<span class="rname">' + esc(ikonGrup(r) + ' ' + r.name + (r.privat ? ' 🔒' : '')) + (r.privat && jmlAnggota ? ' <span class="rcount">' + jmlAnggota + '</span>' : '') + '</span><span class="rmembers" data-room="' + esc(r.id) + '"></span>';
       b.title = r.privat ? ('Anggota: ' + (r.anggota || []).join(', ')) : 'Room publik — semua orang bisa lihat';
       b.onclick = function () {
         roomAktif = r.id;
@@ -581,18 +624,42 @@
       // Chip pindah room khusus HP (di atas chat, bisa di-scroll ke samping).
       var chip = document.createElement('button');
       chip.className = 'room' + (r.id === roomAktif ? ' active' : '');
-      chip.innerHTML = '<span class="rname">' + esc((r.privat ? '🔒 ' : '🌐 ') + r.name) + (r.privat && jmlAnggota ? ' <span class="rcount">' + jmlAnggota + '</span>' : '') + '</span><span class="rmembers" data-room="' + esc(r.id) + '"></span>';
+      chip.innerHTML = '<span class="rname">' + esc(ikonGrup(r) + ' ' + r.name + (r.privat ? ' 🔒' : '')) + (r.privat && jmlAnggota ? ' <span class="rcount">' + jmlAnggota + '</span>' : '') + '</span><span class="rmembers" data-room="' + esc(r.id) + '"></span>';
       chip.onclick = b.onclick;
       roomsMobileEl.appendChild(chip);
     });
     // Header grup gaya WhatsApp: nama grup + anggotanya di atas chat.
     var aktif = rooms.filter(function (r) { return r.id === roomAktif; })[0];
     if (aktif) {
-      document.getElementById('rhAvatar').textContent = (aktif.name || 'U').trim().charAt(0).toUpperCase();
-      document.getElementById('rhName').textContent = (aktif.privat ? '🔒 ' : '🌐 ') + aktif.name;
+      document.getElementById('rhAvatar').textContent = ikonGrup(aktif);
+      document.getElementById('rhName').textContent = aktif.name + (aktif.privat ? ' 🔒' : '');
       document.getElementById('rhMembers').textContent = aktif.privat
         ? ('Anggota: ' + ((aktif.anggota || []).join(', ') || '—'))
         : 'Room publik — semua orang bisa lihat dan ikut ngobrol.';
+      // Tombol ubah ikon grup (hanya Andi) + picker preset ikon.
+      var iconBtn = document.getElementById('rhIconBtn');
+      iconBtn.style.display = (saya === 'andi') ? '' : 'none';
+      iconBtn.onclick = function () {
+        var pk = document.getElementById('iconPicker');
+        if (pk.classList.contains('open')) { pk.classList.remove('open'); pk.innerHTML = ''; return; }
+        pk.innerHTML = '<span class="ip-label">Ikon grup:</span>';
+        IKON_GRUP.forEach(function (ic) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = ic;
+          b.title = 'Pakai ikon ' + ic;
+          b.onclick = function () { pilihIkon(ic); };
+          pk.appendChild(b);
+        });
+        var rst = document.createElement('button');
+        rst.type = 'button';
+        rst.className = 'ip-reset';
+        rst.textContent = '✕ Hapus ikon';
+        rst.title = 'Kembali ke ikon default';
+        rst.onclick = function () { pilihIkon(''); };
+        pk.appendChild(rst);
+        pk.classList.add('open');
+      };
     }
     renderGroupMembers();
     // Tombol buat room baru (hanya Andi) — pilih terkunci (🔒) atau publik (🌐).

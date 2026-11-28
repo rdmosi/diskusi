@@ -229,6 +229,14 @@
     .msg .bubble { max-width: 90%; }
     .msg .avatar { width: 32px; height: 32px; font-size: 14px; }
   }
+  @media (min-width: 761px) {
+    /* Kunci scroll halaman (V67): di desktop, chat (#msgs) dan sidebar
+       masing-masing scroll sendiri — halaman tidak ikut turun, composer
+       tetap mentok di bawah. Sidebar yang dibuka (unhidden) tetap bisa
+       discroll di dalamnya, posisi chat tidak bergerak. Di HP (<=760px)
+       halaman tetap bisa discroll karena sidebar ada di bawah chat. */
+    html, body { overflow: hidden; }
+  }
   /* Scrollbar yang rapi dan selalu kelihatan (V30) — bukan default browser. */
   #msgs::-webkit-scrollbar, .sidebar::-webkit-scrollbar { width: 10px; }
   #msgs::-webkit-scrollbar-track, .sidebar::-webkit-scrollbar-track { background: transparent; }

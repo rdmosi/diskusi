@@ -319,8 +319,12 @@
   namaInput.value = (localStorage.getItem('rd_nama') || '').slice(0, 12);
   // Nama dipatenkan: input terkunci, hanya bisa diubah lewat tombol ✎.
   function kunciNama() {
-    if (namaInput.value.trim()) { namaInput.disabled = true; namaInput.title = 'Nama dipatenkan — klik ✎ untuk ganti'; }
+    var adaNama = !!namaInput.value.trim();
+    if (adaNama) { namaInput.disabled = true; namaInput.title = 'Nama dipatenkan — klik ✎ untuk ganti'; }
     else { namaInput.disabled = false; namaInput.title = 'Nama kamu di room'; }
+    // Belum ada nama = belum bisa chat: kolom ketik dikunci sampai nama diisi (V47).
+    teksEl.disabled = !adaNama;
+    teksEl.placeholder = adaNama ? 'Tulis pesan...' : 'Isi nama dulu di atas ya...';
   }
   document.getElementById('renameBtn').addEventListener('click', function () {
     namaInput.disabled = false;
@@ -352,7 +356,11 @@
       tampilkanLock();
       return;
     }
-    muatRuang(); muatUsers(); muatPesan(true);
+    muatRuang(); muatUsers();
+    // Habis isi nama, chat balik mentok ke bawah (V47) — render berikutnya
+    // dihitung sebagai render pertama supaya auto-scroll jalan.
+    lastRenderKey = '';
+    muatPesan(true);
     heartbeat(); muatPerangkat();
     kunciNama();
   });
@@ -1188,6 +1196,8 @@
       // Nama tampilan: pakai yang tersimpan, kalau belum ada tanya sekali.
       var nm = (localStorage.getItem('rd_nama') || '').trim().slice(0, 12);
       if (!nm) nm = (prompt('Nama kamu di room:', '') || '').trim().slice(0, 12);
+      // Nama wajib diisi — tanpa nama tidak bisa masuk room (V47).
+      if (!nm) { errEl.textContent = 'Nama wajib diisi ya — isi dulu biar bisa masuk.'; return; }
       sesiNama = nm;
       if (nm) localStorage.setItem('rd_nama', nm);
       localStorage.setItem('rd_sesi', JSON.stringify({ nama: nm, token: r.token, password: true }));

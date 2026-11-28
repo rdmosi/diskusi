@@ -108,8 +108,20 @@
   .composer { margin-top: 12px; background: #111b21; border: 1px solid #222d34; border-radius: 12px; padding: 10px; }
   .composer textarea { width: 100%; border: 1px solid #2a3942; background: #2a3942; color: #e9edef; border-radius: 10px; padding: 10px 12px; font-size: 15px; font-family: inherit; resize: vertical; min-height: 44px; }
   .composer textarea::placeholder { color: #8696a0; }
-  .composer .row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
-  .composer .filelabel { font-size: 14px; color: #8696a0; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
+  .composer .row { display: flex; gap: 8px; align-items: flex-end; }
+  .composer textarea { flex: 1; border: 1px solid #2a3942; background: #2a3942; color: #e9edef; border-radius: 10px; padding: 10px 12px; font-size: 15px; font-family: inherit; resize: vertical; min-height: 44px; }
+  .composer textarea::placeholder { color: #8696a0; }
+  .attachwrap { position: relative; flex-shrink: 0; }
+  .attachbtn { width: 40px; height: 40px; border-radius: 50%; border: none; background: #2a3942; color: #e9edef; font-size: 24px; line-height: 1; cursor: pointer; transition: transform .15s, background .15s; margin-bottom: 2px; }
+  .attachbtn.open { transform: rotate(45deg); background: #00a884; }
+  .attachmenu { position: absolute; bottom: 48px; left: 0; background: #233138; border: 1px solid #2a3942; border-radius: 12px; padding: 6px; min-width: 180px; display: none; box-shadow: 0 4px 16px rgba(0,0,0,.4); z-index: 20; }
+  .attachmenu.open { display: block; }
+  .attachmenu button { display: block; width: 100%; text-align: left; background: none; border: none; color: #e9edef; font-size: 15px; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+  .attachmenu button:hover { background: #2a3942; }
+  .filechip { display: none; align-items: center; gap: 8px; background: #2a3942; border-radius: 8px; padding: 6px 10px; font-size: 13px; color: #e9edef; margin-bottom: 8px; }
+  .filechip.show { display: flex; }
+  .filechip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .filechip button { background: none; border: none; color: #8696a0; cursor: pointer; font-size: 14px; margin-left: auto; flex-shrink: 0; }
   .composer button.send { margin-left: auto; background: #00a884; color: #fff; border: none; border-radius: 10px; padding: 10px 20px; font-size: 15px; cursor: pointer; }
   .composer button.send:disabled { opacity: .5; cursor: wait; }
   #err { color: #dc2626; font-size: 13px; margin-top: 8px; min-height: 16px; }
@@ -186,13 +198,19 @@
       <div id="msgs"><div class="empty">Memuat pesan...</div></div>
       <div class="composer">
         <div class="replybar" id="replybar"><span class="rb-text" id="replybarText"></span><button class="rb-x" id="replybarX" type="button" title="Batal membalas">✕</button></div>
-        <textarea id="teks" rows="2" maxlength="1000" placeholder="Tulis pesan..."></textarea>
+        <div class="filechip" id="filechip"><span id="filechipName"></span><button id="filechipX" type="button" title="Hapus lampiran">✕</button></div>
         <div class="row">
-          <label class="filelabel">📎 <span id="filelabel">Lampirkan file (maks 10 MB)</span>
-            <input id="file" type="file" hidden>
-          </label>
+          <div class="attachwrap">
+            <button class="attachbtn" id="attachBtn" type="button" title="Lampirkan">+</button>
+            <div class="attachmenu" id="attachMenu">
+              <button type="button" data-kind="media">📷 Foto / Video</button>
+              <button type="button" data-kind="doc">📄 Dokumen</button>
+            </div>
+          </div>
+          <textarea id="teks" rows="2" maxlength="1000" placeholder="Tulis pesan..."></textarea>
           <button class="send" id="kirim">Kirim</button>
         </div>
+        <input id="file" type="file" hidden>
         <div id="err"></div>
       </div>
     </div>
@@ -216,7 +234,10 @@
   var statusEl = document.getElementById('status');
   var teksEl = document.getElementById('teks');
   var fileEl = document.getElementById('file');
-  var fileLabel = document.getElementById('filelabel');
+  var filechip = document.getElementById('filechip');
+  var filechipName = document.getElementById('filechipName');
+  var attachBtn = document.getElementById('attachBtn');
+  var attachMenu = document.getElementById('attachMenu');
   var errEl = document.getElementById('err');
   var kirimBtn = document.getElementById('kirim');
   var lastList = [];
@@ -810,7 +831,38 @@
 
   fileEl.addEventListener('change', function () {
     var f = fileEl.files[0];
-    fileLabel.textContent = f ? f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)' : 'Lampirkan file (maks 10 MB)';
+    if (f) {
+      filechipName.textContent = '📎 ' + f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)';
+      filechip.classList.add('show');
+    } else {
+      filechip.classList.remove('show');
+    }
+  });
+
+  // Tombol + di samping kolom chat (ala WhatsApp): ketuk untuk buka menu
+  // lampiran — Foto / Video atau Dokumen. Menu menutup kalau ketuk di luar.
+  attachBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var buka = attachMenu.classList.toggle('open');
+    attachBtn.classList.toggle('open', buka);
+  });
+  document.addEventListener('click', function () {
+    attachMenu.classList.remove('open');
+    attachBtn.classList.remove('open');
+  });
+  attachMenu.querySelectorAll('button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      fileEl.accept = b.getAttribute('data-kind') === 'media'
+        ? 'image/*,video/*'
+        : '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip';
+      attachMenu.classList.remove('open');
+      attachBtn.classList.remove('open');
+      fileEl.click();
+    });
+  });
+  document.getElementById('filechipX').addEventListener('click', function () {
+    fileEl.value = '';
+    filechip.classList.remove('show');
   });
 
   kirimBtn.addEventListener('click', function () {
@@ -835,7 +887,7 @@
       kirimBtn.textContent = 'Kirim';
       teksEl.value = '';
       fileEl.value = '';
-      fileLabel.textContent = 'Lampirkan file (maks 10 MB)';
+      filechip.classList.remove('show');
       clearReply();
       muatPesan(true);
     }

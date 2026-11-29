@@ -32,6 +32,8 @@
   .room { flex: 1; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 9px 11px; border-radius: 12px; border: 1px solid #e5e7eb; background: #fff; cursor: pointer; font-size: 14px; text-align: left; min-width: 0; box-shadow: 0 1px 3px rgba(0,0,0,.06); transition: box-shadow .15s, transform .15s, border-color .15s; }
   .room:hover { box-shadow: 0 4px 12px rgba(0,0,0,.10); transform: translateY(-1px); border-color: #d1d5db; }
   .room .rname { display: flex; align-items: center; gap: 6px; }
+  .room .rname .rtext { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .room .ractions { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
   .room .rcount { background: rgba(0,0,0,.12); border-radius: 999px; padding: 1px 7px; font-size: 12px; margin-left: auto; flex-shrink: 0; }
   .room.active .rcount { background: rgba(255,255,255,.25); }
   .rh-members .mline { display: inline-flex; align-items: center; }
@@ -70,13 +72,13 @@
   .room.pantau.active { background: #bfdbfe; color: #111827; border-color: #93c5fd; }
   .room.pantau.active .rcount { background: rgba(0,0,0,.12); }
   .roomwrap { display: flex; gap: 4px; align-items: center; width: 100%; }
-  .roomdel { width: 24px; height: 24px; border-radius: 8px; border: 1px solid #e5e7eb; background: #f9fafb; color: #9ca3af; cursor: pointer; font-size: 11px; line-height: 1; flex-shrink: 0; }
-  .roomdel:hover { color: #dc2626; border-color: #dc2626; }
-  .roomx { width: 24px; height: 24px; border-radius: 8px; border: 1px solid #e5e7eb; background: #f9fafb; color: #9ca3af; cursor: pointer; font-size: 11px; line-height: 1; flex-shrink: 0; }
-  .roomx:hover { color: #dc2626; border-color: #dc2626; }
-  .roomedit { width: 24px; height: 24px; border-radius: 8px; border: 1px solid #e5e7eb; background: #f9fafb; color: #9ca3af; cursor: pointer; font-size: 11px; line-height: 1; flex-shrink: 0; }
+  .roomdel { width: 24px; height: 24px; border-radius: 8px; border: 1px solid #dc2626; background: #dc2626; color: #fff; cursor: pointer; font-size: 12px; line-height: 1; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+  .roomdel:hover { background: #b91c1c; border-color: #b91c1c; }
+  .roomx { width: 24px; height: 24px; border-radius: 8px; border: 1px solid #dc2626; background: #dc2626; color: #fff; cursor: pointer; font-size: 12px; line-height: 1; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+  .roomx:hover { background: #b91c1c; border-color: #b91c1c; }
+  .roomedit { width: 24px; height: 24px; border-radius: 8px; border: 1px solid #e5e7eb; background: #f9fafb; color: #9ca3af; cursor: pointer; font-size: 14px; line-height: 1; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
   .roomedit:hover { color: #1f2937; border-color: #1f2937; }
-  .roomvis { width: 24px; height: 24px; border-radius: 8px; border: 1px solid #e5e7eb; background: #f9fafb; color: #6b7280; cursor: pointer; font-size: 12px; line-height: 1; flex-shrink: 0; }
+  .roomvis { width: 24px; height: 24px; border-radius: 8px; border: 1px solid #e5e7eb; background: #f9fafb; color: #6b7280; cursor: pointer; font-size: 12px; line-height: 1; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
   .roomvis:hover { color: #1f2937; border-color: #1f2937; }
   .buatgrup { background: #f9fafb; border: 1px dashed #d1d5db; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
   .buatgrup .bg-row { display: flex; gap: 6px; }
@@ -334,8 +336,8 @@
       <div class="onlist hidden" id="offlist"><div class="onempty">Memuat...</div></div>
       <h3 class="sideSecTitle"><span id="usersTitle">👥 Semua User</span><button class="sectoggle" data-target="usersList" type="button" title="Tampilkan">▸</button></h3>
       <div class="onlist hidden" id="usersList"><div class="onempty">Memuat...</div></div>
-      <h3 class="sideSecTitle"><span id="bintangTitle">⭐ Berbintang</span><button class="sectoggle" data-target="bintangList" type="button" title="Sembunyikan">▾</button></h3>
-      <div class="onlist" id="bintangList"><div class="onempty">Belum ada pesan berbintang.</div></div>
+      <h3 class="sideSecTitle"><span id="bintangTitle">⭐ Berbintang</span><button class="sectoggle" data-target="bintangList" type="button" title="Tampilkan">▸</button></h3>
+      <div class="onlist hidden" id="bintangList"><div class="onempty">Belum ada pesan berbintang.</div></div>
       </div>
     </aside>
     <div class="maincol">
@@ -850,7 +852,8 @@
         }
       }
       b.className = 'room' + (r.id === roomAktif ? ' active' : '') + (dipantau ? ' pantau' : '');
-      b.innerHTML = '<span class="rname">' + esc(ikonTampil + ' ' + namaTampil) + (r.privat && !r.dm && jmlAnggota ? ' <span class="rcount">' + jmlAnggota + '</span>' : '') + '</span>';
+      b.innerHTML = '<span class="rname"><span class="rtext">' + esc(ikonTampil + ' ' + namaTampil) + '</span>' + (r.privat && !r.dm && jmlAnggota ? '<span class="rcount">' + jmlAnggota + '</span>' : '') + '<span class="ractions"></span></span>';
+      var ract = b.querySelector('.ractions');
       b.title = r.dm ? (dipantau ? ('Memantau chat ' + namaTampil) : ('Obrolan individu dengan ' + namaTampil)) : (r.privat ? ('Anggota: ' + (r.anggota || []).join(', ')) : 'Room publik — semua orang bisa lihat');
       b.onclick = function () {
         roomAktif = r.id;
@@ -863,31 +866,32 @@
         pasangTinggiChat();
       };
       wrap.appendChild(b);
-      // Tombol tutup DM di samping kartu (DM sendiri, atau Andi di DM yang dipantau).
+      // Tombol tutup DM di dalam kartu (DM sendiri, atau Andi di DM yang dipantau).
       if (r.dm && (sayaAnggota || saya === 'andi')) {
-        var cls = document.createElement('button');
+        var cls = document.createElement('span');
         cls.className = 'roomx';
         cls.textContent = '✕';
         cls.title = dipantau ? ('Tutup chat ' + namaTampil + ' (untuk kedua belah pihak)') : ('Tutup chat dengan ' + namaTampil);
         cls.onclick = function (e) { e.stopPropagation(); tutupDMRoom(r); };
-        wrap.appendChild(cls);
+        ract.appendChild(cls);
       }
-      // Tombol ubah status grup publik/privat (hanya Andi, bukan room Umum, bukan DM) — buka menu pilihan atas-bawah.
+      // Tombol ubah status grup publik/privat di dalam kartu (hanya Andi, bukan room Umum, bukan DM) — buka menu pilihan atas-bawah.
       if (bolehKelola && r.id !== 'umum' && !r.dm) {
-        var vis = document.createElement('button');
+        var vis = document.createElement('span');
         vis.className = 'roomvis';
         vis.textContent = r.privat ? '🔒' : '🌐';
         vis.title = r.privat ? 'Grup privat — klik untuk ubah jadi publik' : 'Grup publik — klik untuk ubah jadi privat';
         vis.onclick = function (e) { e.stopPropagation(); bukaMenuVis(r.id, r.privat, vis); };
-        wrap.appendChild(vis);
+        ract.appendChild(vis);
       }
-      // Tombol ubah nama room (hanya Andi, bukan room Umum, bukan DM).
+      // Tombol ubah nama room di dalam kartu (hanya Andi, bukan room Umum, bukan DM).
       if (bolehKelola && r.id !== 'umum' && !r.dm) {
-        var edt = document.createElement('button');
+        var edt = document.createElement('span');
         edt.className = 'roomedit';
-        edt.textContent = '✎';
+        edt.textContent = '✏️';
         edt.title = 'Ubah nama room "' + r.name + '"';
-        edt.onclick = function () {
+        edt.onclick = function (e) {
+          e.stopPropagation();
           var baru = prompt('Ubah nama room "' + r.name + '" menjadi:', r.name);
           if (baru === null) return;
           baru = baru.trim();
@@ -905,15 +909,16 @@
               }, 1500);
             });
         };
-        wrap.appendChild(edt);
+        ract.appendChild(edt);
       }
-      // Tombol hapus room (hanya Andi, bukan room Umum, bukan DM).
+      // Tombol hapus room di dalam kartu (hanya Andi, bukan room Umum, bukan DM).
       if (bolehKelola && r.id !== 'umum' && !r.dm) {
-        var del = document.createElement('button');
+        var del = document.createElement('span');
         del.className = 'roomdel';
         del.textContent = '✕';
         del.title = 'Hapus room "' + r.name + '"';
-        del.onclick = function () {
+        del.onclick = function (e) {
+          e.stopPropagation();
           if (!confirm('Hapus room "' + r.name + '" beserta semua pesannya? Ini tidak bisa dibatalkan.')) return;
           function selesaiHapus() {
             if (roomAktif === r.id) { roomAktif = 'umum'; lastList = []; lastRenderKey = ''; }
@@ -931,7 +936,7 @@
               }, 1500);
             });
         };
-        wrap.appendChild(del);
+        ract.appendChild(del);
       }
       roomsEl.appendChild(wrap);
       // Chip pindah room khusus HP (di atas chat, bisa di-scroll ke samping).
@@ -2132,12 +2137,12 @@
       var at = document.getElementById('atasToggle');
       at.textContent = '▸'; at.title = 'Tampilkan';
     }
-    // Berbintang di panel kiri selalu terbuka saat pertama masuk:
-    // buka isi bagiannya dan samakan tombolnya ke ▾ (Sembunyikan).
+    // Berbintang di panel kiri mulai tersembunyi saat pertama masuk,
+    // sama seperti Online / Offline / Semua User (klik ▸ untuk membuka).
     var bl = document.getElementById('bintangList');
-    if (bl) bl.classList.remove('hidden');
+    if (bl) bl.classList.add('hidden');
     var bt = document.querySelector('.sectoggle[data-target="bintangList"]');
-    if (bt) { bt.textContent = '▾'; bt.title = 'Sembunyikan'; }
+    if (bt) { bt.textContent = '▸'; bt.title = 'Tampilkan'; }
     muatRuang();
     muatPesan(true);
     muatUsers();

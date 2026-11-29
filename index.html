@@ -146,7 +146,8 @@
   .msg .replybtn { background: none; border: none; color: #667781; font-size: 12px; cursor: pointer; padding: 2px 0 0; }
   .msg .replybtn:hover { color: #111b21; }
   .msg .bubble::after { content: ''; display: block; clear: both; }
-  .msg .waktu { float: right; font-size: 11px; color: #667781; margin-top: 2px; }
+  .msg .bawah { display: flex; justify-content: flex-end; align-items: center; gap: 4px; margin-top: 2px; }
+  .msg .waktu { font-size: 11px; color: #667781; }
   .msg.saya .waktu { color: #dbeafe; }
   .msg .menubtn { background: none; border: none; color: #667781; font-size: 15px; cursor: pointer; padding: 2px 5px 0; line-height: 1; }
   .msg .menubtn:hover { color: #111b21; }
@@ -1233,9 +1234,11 @@
           html += '<a class="filelink" href="' + esc(m.fileLink) + '" target="_blank" rel="noopener">📄 ' + esc(m.fileNama) + '</a>';
         }
       }
+      html += '<div class="bawah">';
       if (!m.pending) html += '<button class="replybtn" data-i="' + idx + '" type="button">↩ Balas</button>';
       if (!m.pending) html += '<button class="menubtn" data-i="' + idx + '" type="button" title="Opsi pesan">⋮</button>';
       html += '<span class="waktu">' + (m.pending ? 'Mengirim...' : esc(formatWaktu(m.waktu))) + '</span>';
+      html += '</div>';
       html += '</div></div>';
     });
     var dekatBawah = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 120;
@@ -1359,6 +1362,11 @@
         var b = bintangList[parseInt(it.getAttribute('data-i'), 10)];
         if (!b || !roomId) return;
         var kunci = kunciPesan({ room: b.room, waktu: b.waktu, nama: b.pengirim, teks: b.teks, fileNama: b.fileNama });
+        // Jaga posisi scroll sidebar supaya bagian Berbintang tidak lompat ke atas
+        // saat pindah room (renderRooms/muatUsers me-render ulang isi sidebar).
+        var sideInner = document.getElementById('sideInner');
+        var scrollSidebar = sideInner ? sideInner.scrollTop : 0;
+        var pulihkanScroll = function () { if (sideInner) sideInner.scrollTop = scrollSidebar; };
         if (roomId !== roomAktif) {
           // Pindah room lalu lompat langsung ke pesan yang dibintangi.
           lompatKeKunci = kunci;
@@ -1378,6 +1386,10 @@
             lompatKeKunci = '';
           }
         }
+        // Pulihkan posisi scroll sidebar (langsung + setelah render async selesai).
+        pulihkanScroll();
+        setTimeout(pulihkanScroll, 300);
+        setTimeout(pulihkanScroll, 800);
       };
     });
   }

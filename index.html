@@ -228,6 +228,26 @@
   .mitem .mmeta { font-size: 12px; color: #667781; white-space: nowrap; }
   .mitem .makt { flex-shrink: 0; color: #00a884; font-size: 13px; font-weight: 600; background: none; border: none; cursor: pointer; padding: 4px 6px; }
   .msearch { width: 100%; box-sizing: border-box; border: 1px solid #d1d7db; border-radius: 10px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
+  /* Tombol PapaBot (V120): hanya untuk Andi, posisi tetap di kanan bawah di atas composer. */
+  .papabtn { position: fixed; right: 16px; bottom: 96px; z-index: 150; background: #7c3aed; color: #fff; border: none; border-radius: 999px; padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+  .papabtn:hover { background: #6d28d9; }
+  .papa-label { font-size: 13px; color: #667781; margin: 10px 0 4px; font-weight: 600; }
+  .papa-field { width: 100%; box-sizing: border-box; border: 1px solid #d1d7db; border-radius: 10px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
+  .papa-checks { display: flex; gap: 12px; flex-wrap: wrap; font-size: 14px; color: #111b21; margin-bottom: 8px; }
+  .papa-checks label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  .papa-btn { width: 100%; background: #7c3aed; color: #fff; border: none; border-radius: 10px; padding: 11px; font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 6px; }
+  .papa-btn:disabled { opacity: .5; cursor: wait; }
+  .papa-kode { background: #f0f2f5; border: 1px solid #d1d7db; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 13px; }
+  .papa-kode .krow { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+  .papa-kode code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .papa-kode button { flex-shrink: 0; background: #fff; border: 1px solid #d1d7db; border-radius: 8px; padding: 5px 9px; font-size: 12px; cursor: pointer; }
+  .papa-bot { border: 1px solid #e9edef; border-radius: 10px; padding: 9px 10px; margin-bottom: 8px; }
+  .papa-bot .pb-nama { font-weight: 600; font-size: 14px; color: #111b21; }
+  .papa-bot .pb-meta { font-size: 12px; color: #667781; margin: 2px 0 6px; }
+  .papa-bot .pb-aksi { display: flex; gap: 6px; flex-wrap: wrap; }
+  .papa-bot .pb-aksi button { background: #fff; border: 1px solid #d1d7db; border-radius: 8px; padding: 5px 9px; font-size: 12px; cursor: pointer; color: #111b21; }
+  .papa-bot .pb-aksi button.danger { color: #dc2626; }
+  .papa-note { font-size: 12px; color: #667781; margin: 4px 0 10px; }
   .pmenu { position: fixed; z-index: 210; background: #fff; border: 1px solid #d1d7db; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.18); padding: 4px; min-width: 180px; }
   .pmenu button { display: block; width: 100%; text-align: left; background: none; border: none; padding: 9px 12px; font-size: 14px; color: #111b21; border-radius: 6px; cursor: pointer; }
   .pmenu button:hover { background: #f0f2f5; }
@@ -438,6 +458,8 @@
 </div>
 
   <div class="modal" id="modal"><div class="modalcard"><h3 id="modalTitle"></h3><div class="mbody" id="modalBody"></div><button class="mclose rh-btn" id="modalClose" type="button">Tutup</button></div></div>
+  <!-- Tombol PapaBot (V120): hanya tampil untuk Andi (master web). -->
+  <button id="papaBtn" class="papabtn" type="button" title="Panggil PapaBot — buat & kelola bot" style="display:none" onclick="bukaPapaBot()">👴 PapaBot</button>
   <div class="pmenu" id="pmenu" style="display:none"></div>
   <div class="toast" id="toast"></div>
 
@@ -655,6 +677,7 @@
     teksEl.disabled = !adaNama;
     teksEl.placeholder = adaNama ? 'Tulis pesan...' : 'Isi nama dulu di atas ya...';
     tulisAtasNama();
+    aturPapaBtn(); // tombol PapaBot hanya untuk Andi (V120)
   }
   document.getElementById('renameBtn').addEventListener('click', function () {
     namaInput.disabled = false;
@@ -1949,12 +1972,14 @@
     if (!bolehHapus(m)) { tampilErr('Hanya pengirim atau Andi yang bisa menghapus file ini.'); return; }
     if (!confirm('Hapus file "' + (m.fileNama || '') + '"? Pesan yang dihapus tidak bisa dikembalikan.')) return;
     var kunci = kunciPesan(m);
+    // Bersihkan cache pesan room ini supaya pesan yang dihapus tidak muncul lagi dari cache.
+    delete cachePesan[roomAktif];
     api('hapusPesan', { room: roomAktif, nama: m.nama, oleh: namaKu(), waktu: m.waktu, teks: m.teks || '', fileNama: m.fileNama || '' }, 'POST')
-      .then(function () { toast('File dihapus'); bukaStorage(); muatPesan(); })
+      .then(function () { toast('File dihapus'); bukaStorage(); muatPesan(true); })
       .catch(function () {
         api('getMessages', { room: roomAktif, nama: namaKu() }).then(function (list) {
           var masihAda = list.some(function (x) { return kunciPesan(x) === kunci; });
-          if (!masihAda) { toast('File dihapus'); bukaStorage(); muatPesan(); } else toast('Gagal menghapus file.');
+          if (!masihAda) { toast('File dihapus'); bukaStorage(); muatPesan(true); } else toast('Gagal menghapus file.');
         }).catch(function () { toast('Gagal menghapus file.'); });
       });
   }
@@ -2231,6 +2256,145 @@
     document.getElementById('modal').classList.remove('open');
   }
 
+  // ----- PapaBot (V120): tombol panggil PapaBot, khusus Andi -----
+  // Website tidak bisa memanggil papabot.py langsung — buatBot hanya menulis
+  // antrean ke backend, sync lokal (tiap 10 detik) yang menjalankan PapaBot
+  // lalu menulis token + kunci kembali. Token/kunci HANYA tampil di modal ini.
+  var ROOM_PAPA = [{ id: 'umum', nama: 'Umum' }, { id: 'rmx0jrdkk', nama: 'Foto FB' }, { id: 'rmx0n98ap', nama: 'Tim Riset' }];
+  var daftarBotTerakhir = [];
+  function namaRoomPapa(id) {
+    var r = ROOM_PAPA.filter(function (x) { return x.id === id; });
+    return r.length ? r[0].nama : id;
+  }
+  function aturPapaBtn() {
+    var b = document.getElementById('papaBtn');
+    if (!b) return;
+    b.style.display = (namaKu().toLowerCase() === 'andi') ? '' : 'none';
+  }
+  function bukaPapaBot() {
+    if (namaKu().toLowerCase() !== 'andi') { tampilErr('Fitur PapaBot hanya untuk Andi.'); return; }
+    var checks = ROOM_PAPA.map(function (r, i) {
+      return '<label><input type="checkbox" class="papa-room" value="' + r.id + '"' + (i === 0 ? ' checked' : '') + '> ' + r.nama + '</label>';
+    }).join('');
+    bukaModal('👴 PapaBot — Kelola Bot',
+      '<div class="papa-label">Buat bot baru</div>' +
+      '<input class="papa-field" id="papaNama" type="text" placeholder="Nama bot (wajib, maks 12 huruf)" maxlength="12" autocomplete="off">' +
+      '<input class="papa-field" id="papaPeran" type="text" placeholder="Peran bot (opsional)" maxlength="60" autocomplete="off">' +
+      '<div class="papa-checks">' + checks + '</div>' +
+      '<div class="papa-note">Tujuan kunci: forum. Token bot + kunci pairing dibuat PapaBot dan hanya tampil di sini — tidak pernah dikirim ke room.</div>' +
+      '<button class="papa-btn" id="papaBuatBtn" type="button" onclick="buatBotBaru()">Buat Bot + Generate Kode</button>' +
+      '<div id="papaHasil"></div>' +
+      '<div id="papaKode"></div>' +
+      '<div class="papa-label">Bot yang sudah ada</div>' +
+      '<div id="papaDaftar"><div class="papa-note">Memuat...</div></div>');
+    muatDaftarBot();
+  }
+  function muatDaftarBot() {
+    var el = document.getElementById('papaDaftar');
+    if (!el) return;
+    api('daftarBot', { oleh: 'Andi' }).then(function (list) {
+      daftarBotTerakhir = list || [];
+      if (!daftarBotTerakhir.length) { el.innerHTML = '<div class="papa-note">Belum ada bot.</div>'; return; }
+      el.innerHTML = daftarBotTerakhir.map(function (b) {
+        var aktif = b.status === 'aktif';
+        var arsip = String(b.status || '').indexOf('arsip') === 0;
+        var aksi = '<button type="button" onclick="lihatKodeBot(\'' + b.id + '\')">🔑 Kode</button>';
+        if (aktif) aksi += '<button type="button" onclick="aksiBot(\'' + b.id + '\', \'arsipBot\', \'Arsipkan bot ini (ngopi dulu)?\')">💤 Arsipkan</button>';
+        if (arsip) aksi += '<button type="button" onclick="aksiBot(\'' + b.id + '\', \'pulihkanBot\', \'\')">↩️ Pulihkan</button>';
+        aksi += '<button type="button" class="danger" onclick="aksiBot(\'' + b.id + '\', \'hapusBot\', \'Hapus bot ini PERMANEN? Token dicabut, tidak bisa dikembalikan.\')">🗑 Hapus</button>';
+        var meta = esc(b.peran || '') + ' · ' + b.rooms.map(namaRoomPapa).map(esc).join(', ') + ' · ' + esc(b.status) + (b.diarsipkan ? ' · ' + esc(b.diarsipkan) : '');
+        return '<div class="papa-bot"><div class="pb-nama">' + esc(b.nama) + '</div><div class="pb-meta">' + meta + '</div><div class="pb-aksi">' + aksi + '</div></div>';
+      }).join('');
+    }).catch(function (e) { el.innerHTML = '<div class="papa-note">Gagal memuat daftar bot: ' + esc(e.message) + '</div>'; });
+  }
+  function kodeBotHtml(b) {
+    var token = b.token || '';
+    var kunci = b.kunci || '';
+    if (!token && !kunci) return '<div class="papa-note">Kode untuk bot ini belum tersedia.</div>';
+    return '<div class="papa-kode"><div style="font-weight:600;margin-bottom:6px">🔑 Kode bot "' + esc(b.nama) + '" — hanya tampil di sini, jangan dikirim ke room.</div>' +
+      (token ? '<div class="krow"><span>Token:</span><code>' + esc(token) + '</code><button type="button" onclick="salinTeks(\'' + token + '\', this)">Salin</button></div>' : '') +
+      (kunci ? '<div class="krow"><span>Kunci:</span><code>' + esc(kunci) + '</code><button type="button" onclick="salinTeks(\'' + kunci + '\', this)">Salin</button></div>' : '') +
+      '</div>';
+  }
+  function salinTeks(teks) {
+    function done() { toast('Disalin ✓'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(teks).then(done, function () { salinManual(teks); done(); });
+    } else { salinManual(teks); done(); }
+  }
+  function salinManual(teks) {
+    var ta = document.createElement('textarea');
+    ta.value = teks; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  function tungguBot(id, maks) {
+    // Poll statusBot tiap 3 detik sampai PapaBot selesai (token terisi) atau habis.
+    return new Promise(function (selesai) {
+      var n = 0;
+      var timer = setInterval(function () {
+        n++;
+        api('statusBot', { oleh: 'Andi', id: id }).then(function (b) {
+          if ((b && b.status === 'aktif' && b.token) || (b && b.status === 'gagal') || n >= maks) { clearInterval(timer); selesai(b || null); }
+        }).catch(function () {
+          if (n >= maks) { clearInterval(timer); selesai(null); }
+        });
+      }, 3000);
+    });
+  }
+  function buatBotBaru() {
+    var namaEl = document.getElementById('papaNama');
+    var peranEl = document.getElementById('papaPeran');
+    var hasilEl = document.getElementById('papaHasil');
+    var btn = document.getElementById('papaBuatBtn');
+    var nama = (namaEl.value || '').trim();
+    if (!nama) { tampilErr('Isi nama bot dulu.'); namaEl.focus(); return; }
+    if (daftarBotTerakhir.some(function (b) { return b.nama.toLowerCase() === nama.toLowerCase(); })) { tampilErr('Bot "' + nama + '" sudah ada — pakai nama lain.'); return; }
+    var rooms = [];
+    document.querySelectorAll('.papa-room:checked').forEach(function (c) { rooms.push(c.value); });
+    if (!rooms.length) { tampilErr('Pilih minimal satu room.'); return; }
+    var id = 'bot-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    btn.disabled = true;
+    hasilEl.innerHTML = '<div class="papa-note">PapaBot sedang membuat bot "' + esc(nama) + '"... (biasanya 10–30 detik)</div>';
+    api('buatBot', { oleh: 'Andi', id: id, namaBot: nama, peran: (peranEl.value || '').trim(), rooms: rooms, tujuan: 'forum' }, 'POST')
+      .catch(function () {
+        // POST Google sering timeout/411 padahal antrean sudah tercatat —
+        // lanjut polling status saja (pola verifikasi-lewat-GET).
+      })
+      .then(function () { return tungguBot(id, 30); })
+      .then(function (b) {
+        btn.disabled = false;
+        if (!b) {
+          hasilEl.innerHTML = '<div class="papa-note">PapaBot belum selesai — bot tetap dibuat di belakang layar. Tutup modal ini, buka lagi nanti dan tekan 🔑 Kode di daftar bot untuk melihat token + kuncinya.</div>';
+        } else if (b.status === 'gagal') {
+          hasilEl.innerHTML = '<div class="papa-note">Gagal dibuat — mungkin nama sudah dipakai PapaBot. Coba nama lain.</div>';
+        } else {
+          hasilEl.innerHTML = kodeBotHtml(b);
+          namaEl.value = ''; peranEl.value = '';
+        }
+        muatDaftarBot();
+      })
+      .catch(function (e) {
+        btn.disabled = false;
+        hasilEl.innerHTML = '<div class="papa-note">Gagal: ' + esc(e.message) + '</div>';
+      });
+  }
+  function lihatKodeBot(id) {
+    api('statusBot', { oleh: 'Andi', id: id }).then(function (b) {
+      var el = document.getElementById('papaKode');
+      if (el) { el.innerHTML = kodeBotHtml(b); }
+      else bukaModal('👴 PapaBot — Kode Bot', kodeBotHtml(b));
+    }).catch(function (e) { tampilErr(e.message); });
+  }
+  function aksiBot(id, aksi, pesanConfirm) {
+    if (pesanConfirm && !confirm(pesanConfirm)) return;
+    api(aksi, { oleh: 'Andi', id: id }, 'POST').then(function () {
+      toast('Perintah dikirim ke PapaBot.');
+      setTimeout(muatDaftarBot, 12000);
+    }).catch(function (e) { tampilErr(e.message); });
+  }
+  aturPapaBtn();
+
   function fileDiRoom() {
     var lihat = {};
     var out = [];
@@ -2496,6 +2660,16 @@
   // supaya pesan pending terhapus begitu versi server-nya muncul (dulu perbandingan
   // persis gagal kalau teks mengandung baris baru — pending nyangkut "Mengirim...").
   function samakan(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+  // Cocokkan pesan server dengan pesan pending: server memotong teks jadi 200
+  // karakter saat menyimpan, jadi pesan panjang tidak pernah sama persis —
+  // bandingkan 200 karakter pertama saja (prefix) supaya pending tidak nyangkut.
+  function cocokPending(m, p) {
+    if (m.nama !== p.nama) return false;
+    if (p.fileNama && m.fileNama === p.fileNama) return true;
+    var a = samakan(m.teks), b = samakan(p.teks);
+    if (a === b) return true;
+    return a.slice(0, 200) === b.slice(0, 200);
+  }
 
   function muatPesan(paksa) {
     var roomDiminta = roomAktif;
@@ -2519,11 +2693,7 @@
         }
         // Hapus pesan pending yang sudah muncul di server.
         pending = pending.filter(function (p) {
-          return !list.some(function (m) {
-            if (m.nama !== p.nama) return false;
-            if (p.fileNama && m.fileNama === p.fileNama) return true;
-            return samakan(m.teks) === samakan(p.teks);
-          });
+          return !list.some(function (m) { return cocokPending(m, p); });
         });
         updateStatus();
         renderSemua();
@@ -2638,6 +2808,10 @@
       filechip.classList.remove('show');
       clearReply();
       bunyiKeluar();
+      // Hapus langsung item pending ini — jangan tunggu pencocokan teks di
+      // muatPesan (pesan panjang terpotong server jadi tidak pernah cocok).
+      pending = pending.filter(function (p) { return p !== itemPending; });
+      renderSemua();
       muatPesan(true);
       pasangTinggiChat();
     }
@@ -2656,7 +2830,7 @@
           api('getMessages', { room: roomAktif, nama: namaInput.value.trim() }).then(function (list) {
             var ada = list.some(function (m) {
               if (f) return m.nama === nama && m.fileNama === f.name;
-              return m.nama === nama && samakan(m.teks) === samakan(teks);
+              return cocokPending(m, { nama: nama, teks: teks });
             });
             if (ada) selesai(); else gagal(err);
           }).catch(function () { gagal(err); });

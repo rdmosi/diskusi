@@ -1780,7 +1780,10 @@
       }
       if (m.teks) html += '<div class="text">' + linkify(m.teks) + '</div>';
       if (m.fileLink) {
-        if (m.fileJenis === 'image') {
+        if (m.fileJenis === 'dihapus') {
+          // File dihapus ala WhatsApp: pesannya tetap, medianya diganti tombol download.
+          html += '<a class="filelink" href="' + esc(m.fileLink) + '" target="_blank" rel="noopener">⬇ Download ' + esc(m.fileNama || 'file') + '</a>';
+        } else if (m.fileJenis === 'image') {
           var fid = '';
           try { fid = m.fileLink.split('/d/')[1].split('/')[0]; } catch (e) { fid = ''; }
           var srcImg;
@@ -1989,18 +1992,19 @@
     document.getElementById('filePrevIsi').innerHTML = '';
   }
   // Hapus file (V119): hapus pesan yang membawa file ini (pengirim sendiri atau Andi).
+  // Hapus file ala WhatsApp: pesannya TETAP di chat, medianya diganti tombol download.
   function hapusFile(m) {
     if (!bolehHapus(m)) { tampilErr('Hanya pengirim atau Andi yang bisa menghapus file ini.'); return; }
-    if (!confirm('Hapus file "' + (m.fileNama || '') + '"? Pesan yang dihapus tidak bisa dikembalikan.')) return;
+    if (!confirm('Hapus file "' + (m.fileNama || '') + '" dari chat? Pesannya tetap ada, tinggal tombol download-nya.')) return;
     var kunci = kunciPesan(m);
-    // Bersihkan cache pesan room ini supaya pesan yang dihapus tidak muncul lagi dari cache.
+    // Bersihkan cache pesan room ini supaya tampilan langsung berubah.
     delete cachePesan[roomAktif];
-    api('hapusPesan', { room: roomAktif, nama: m.nama, oleh: namaKu(), waktu: m.waktu, teks: m.teks || '', fileNama: m.fileNama || '' }, 'POST')
+    api('hapusFileChat', { room: roomAktif, nama: m.nama, oleh: namaKu(), waktu: m.waktu, teks: m.teks || '', fileNama: m.fileNama || '' }, 'POST')
       .then(function () { toast('File dihapus'); bukaStorage(); muatPesan(true); })
       .catch(function () {
         api('getMessages', { room: roomAktif, nama: namaKu() }).then(function (list) {
-          var masihAda = list.some(function (x) { return kunciPesan(x) === kunci; });
-          if (!masihAda) { toast('File dihapus'); bukaStorage(); muatPesan(true); } else toast('Gagal menghapus file.');
+          var sudah = list.some(function (x) { return kunciPesan(x) === kunci && x.fileJenis === 'dihapus'; });
+          if (sudah) { toast('File dihapus'); bukaStorage(); muatPesan(true); } else toast('Gagal menghapus file.');
         }).catch(function () { toast('Gagal menghapus file.'); });
       });
   }
@@ -2112,6 +2116,8 @@
   function hapusPesan(idx) {
     var m = listTerkirim[idx];
     if (!m || m.pending || !bolehHapus(m)) return;
+    // Pesan ber-file dihapus ala WhatsApp: pesannya tetap, medianya jadi tombol download.
+    if (m.fileLink && m.fileNama) { hapusFile(m); return; }
     if (!confirm('Hapus pesan ini? Pesan yang dihapus tidak bisa dikembalikan.')) return;
     var kunci = kunciPesan(m);
     api('hapusPesan', { room: roomAktif, nama: m.nama, oleh: namaKu(), waktu: m.waktu, teks: m.teks || '', fileNama: m.fileNama || '' }, 'POST')
@@ -2785,6 +2791,7 @@
     var out = [];
     lastList.forEach(function (m) {
       if (!m.fileLink || !m.fileNama) return;
+      if (m.fileJenis === 'dihapus') return;
       if (lihat[m.fileLink]) return;
       lihat[m.fileLink] = true;
       out.push(m);

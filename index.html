@@ -219,6 +219,7 @@
   .staritem .smeta { font-size: 11px; color: #667781; margin-top: 1px; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111b21; color: #fff; border-radius: 999px; padding: 9px 18px; font-size: 14px; z-index: 300; display: none; box-shadow: 0 4px 16px rgba(0,0,0,.3); white-space: nowrap; }
   .toast.show { display: block; }
+  .toast.ok { background: #059669; }
   .replybar { display: none; background: #ffffff; border: 1px solid #d1d7db; border-left: 3px solid #00a884; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 13px; color: #d1d7db; }
   .replybar.show { display: flex; gap: 8px; align-items: center; }
   .replybar .rb-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -863,11 +864,30 @@
       statusEl.textContent = 'Mengunggah foto profil...';
       api('setFoto', { nama: namaKu(), fileName: f.name, mimeType: f.type, base64: base64 }, 'POST')
         .then(function (r) {
-          statusEl.textContent = 'Foto profil diperbarui.';
+          // Foto langsung tampil tanpa menunggu muatFoto/getFoto — pakai link
+          // yang dikembalikan server, supaya tidak terasa "tidak muncul".
+          if (r && r.link) fotoMap[namaKu().toLowerCase()] = r.link;
+          tampilOk('Update foto profil berhasil!');
           inp.value = '';
+          tulisAtasNama();
+          if (lastList && lastList.length) renderPesan(lastList);
           muatFoto();
         })
-        .catch(function (err) { tampilErr('Gagal mengganti foto profil: ' + err.message); inp.value = ''; });
+        .catch(function (err) {
+          // Respons POST Google sering 411 padahal tulisannya berhasil —
+          // verifikasi lewat GET sebelum bilang gagal.
+          muatFoto();
+          setTimeout(function () {
+            if (fotoLink(namaKu())) {
+              tampilOk('Update foto profil berhasil!');
+              tulisAtasNama();
+              if (lastList && lastList.length) renderPesan(lastList);
+            } else {
+              tampilErr('Gagal mengganti foto profil: ' + err.message);
+            }
+            inp.value = '';
+          }, 1500);
+        });
     };
     reader.onerror = function () { tampilErr('Gagal membaca file.'); inp.value = ''; };
     reader.readAsDataURL(f);
@@ -1523,9 +1543,18 @@
   function toast(pesan) {
     var t = document.getElementById('toast');
     t.textContent = pesan;
+    t.classList.remove('ok');
     t.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+  }
+  // Notifikasi sukses (hijau) — mis. setelah update foto profil berhasil.
+  function tampilOk(pesan) {
+    var t = document.getElementById('toast');
+    t.textContent = pesan;
+    t.classList.add('show', 'ok');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show', 'ok'); }, 2500);
   }
 
   // Hapus boleh: pesan sendiri, atau Andi (Pengawas) untuk pesan siapa pun.

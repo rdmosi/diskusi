@@ -145,9 +145,9 @@
   .userrow { display: flex; gap: 8px; align-items: center; padding: 6px 2px; font-size: 14px; border-bottom: 1px solid #f3f4f6; word-break: break-word; }
   .userrow:last-child { border-bottom: none; }
   .userrow .uname { flex: 1; min-width: 0; }
-  .userrow .addbtn { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 16px; line-height: 1; color: #111827; }
-  .userrow .addbtn:disabled { opacity: .4; cursor: default; }
-  .userrow .addbtn.done { background: #059669; border-color: #059669; color: #fff; }
+  .userrow .addbtn, .onuser .addbtn { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 16px; line-height: 1; color: #111827; }
+  .userrow .addbtn:disabled, .onuser .addbtn:disabled { opacity: .4; cursor: default; }
+  .userrow .addbtn.done, .onuser .addbtn.done { background: #059669; border-color: #059669; color: #fff; }
   .userrow .deluser { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 13px; line-height: 1; color: #dc2626; }
   .userrow .deluser:hover { border-color: #dc2626; }
   .dmbtn { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 13px; line-height: 1; color: #111827; }
@@ -179,7 +179,7 @@
   .sideclosed .sc-item.active { border-color: #2563eb; background: #dbeafe; box-shadow: 0 0 0 2px rgba(37,99,235,.18); }
   .sideclosed .sc-item.pantau { background: #dbeafe; border-color: #93c5fd; }
   .sideclosed .sc-item.pantau.active { background: #bfdbfe; }
-  .userrow .addbtn.remove:hover { border-color: #dc2626; }
+  .userrow .addbtn.remove:hover, .onuser .addbtn.remove:hover { border-color: #dc2626; }
   .onempty { color: #9ca3af; font-size: 13px; padding: 6px 2px; }
   #msgs { background-color: #efeae2; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22360%22%20height%3D%22360%22%20viewBox%3D%220%200%20360%20360%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23000000%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20opacity%3D%220.07%22%3E%3Crect%20x%3D%2228%22%20y%3D%2230%22%20width%3D%2252%22%20height%3D%2238%22%20rx%3D%2210%22%2F%3E%3Cpath%20d%3D%22M42%2068l-6%2014%2018-14%22%2F%3E%3Cpath%20d%3D%22M150%2026l5%2012%2012%205-12%205-5%2012-5-12-12-5%2012-5z%22%2F%3E%3Cpath%20d%3D%22M300%2062c-15-14-32-10-32%202%200%2010%2012%2018%2032%2030%2020-12%2032-20%2032-30%200-12-17-16-32-2z%22%2F%3E%3Cpath%20d%3D%22M70%20152V122l26-6v32%22%2F%3E%3Ccircle%20cx%3D%2263%22%20cy%3D%22154%22%20r%3D%226%22%2F%3E%3Ccircle%20cx%3D%2289%22%20cy%3D%22148%22%20r%3D%226%22%2F%3E%3Crect%20x%3D%22196%22%20y%3D%22140%22%20width%3D%2256%22%20height%3D%2238%22%20rx%3D%228%22%2F%3E%3Ccircle%20cx%3D%22224%22%20cy%3D%22159%22%20r%3D%2210%22%2F%3E%3Cpath%20d%3D%22M212%20140l6-8h12l6%208%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22162%22%20r%3D%2218%22%2F%3E%3Ccircle%20cx%3D%22299%22%20cy%3D%22157%22%20r%3D%221.8%22%20fill%3D%22%23ffffff%22%20stroke%3D%22none%22%2F%3E%3Ccircle%20cx%3D%22313%22%20cy%3D%22157%22%20r%3D%221.8%22%20fill%3D%22%23ffffff%22%20stroke%3D%22none%22%2F%3E%3Cpath%20d%3D%22M298%20168c3%204%2013%204%2016%200%22%2F%3E%3Cpath%20d%3D%22M62%20262l58-14-20%2048-12-18z%22%2F%3E%3Cpath%20d%3D%22M88%20280l32-32%22%2F%3E%3Cpath%20d%3D%22M232%20250l-14%2022h12l-8%2020%2020-26h-12l8-16z%22%2F%3E%3Cpath%20d%3D%22M312%20260a16%2016%200%201%200%2012%2022%2012%2012%200%201%201-12-22z%22%2F%3E%3Cpath%20d%3D%22M140%20292h36v14a10%2010%200%200%201-10%2010h-16a10%2010%200%200%201-10-10z%22%2F%3E%3Cpath%20d%3D%22M176%20296h8a6%206%200%200%201%200%2012h-8%22%2F%3E%3Cpath%20d%3D%22M152%20284c0-4%204-4%204-8M164%20284c0-4%204-4%204-8%22%2F%3E%3Cpath%20d%3D%22M120%2092h10M125%2087v10%22%2F%3E%3Cpath%20d%3D%22M40%20200h8M44%20196v8%22%2F%3E%3Ccircle%20cx%3D%22330%22%20cy%3D%22100%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22180%22%20cy%3D%2260%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22250%22%20cy%3D%22210%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M20%20320h12M26%20314v12%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); background-size: 360px 360px; border: 1px solid #d1d7db; border-bottom: none; border-radius: 12px 12px 0 0; min-height: 420px; height: calc(100vh - 290px); overflow-y: auto; padding: 12px; }
   .msg { display: flex; gap: 8px; padding: 6px 2px; align-items: flex-start; }
@@ -962,13 +962,29 @@
     // Online hanya berisi user bernama (penonton dipisah ke bagiannya sendiri di atas).
     document.getElementById('onlineTitle').textContent = '👥 Online (' + named.length + ')';
     var saya = namaInput.value.trim().toLowerCase();
+    // V136: tombol tambah ke grup — sama seperti di Semua User. Hanya Andi,
+    // hanya untuk room privat (room publik sudah terbuka untuk semua).
+    var roomOn = roomsSaatIni.filter(function (r) { return r.id === roomAktif; })[0];
+    var privatOn = !!(roomOn && roomOn.privat);
+    var bolehKelolaOn = (saya === 'andi');
+    var anggotaMap = {};
+    lastUsersList.forEach(function (x) { anggotaMap[x.nama.toLowerCase()] = !!x.anggota; });
     var html = '';
     named.forEach(function (u) {
       var w = u.warna || '#111827';
       var bisaDM = u.nama.toLowerCase() !== saya;
+      var kunci = u.nama.toLowerCase();
+      var done = !!anggotaMap[kunci];
+      var bisaHapus = done && privatOn && bolehKelolaOn && kunci !== 'andi' && kunci !== 'koda';
+      var cls = 'addbtn' + (done && !bisaHapus ? ' done' : '') + (bisaHapus ? ' remove' : '');
+      var dis = (!bolehKelolaOn || (done && !bisaHapus) || !privatOn) ? ' disabled' : '';
+      var judul = bisaHapus ? 'Keluarkan dari room ini' : (done ? 'Sudah anggota' : 'Masukkan ke room ini');
+      var isi = bisaHapus ? '✕' : (done ? '✓' : '+');
+      var aksi = bisaHapus ? 'hapus' : 'tambah';
       html += '<div class="onuser"><span class="dot" style="background:' + esc(w) + '"></span>' + fotoKecil(u.nama, w) + '<span class="uname" style="color:' + esc(w) + '">' + labelSaya(u.nama) + '</span>' +
         (bisaDM ? '<button class="dmbtn" data-dm="' + esc(u.nama) + '" title="Chat individu dengan ' + esc(u.nama) + '">💬</button>' : '') +
-        (u.nama.toLowerCase() === 'koda' ? '<button class="telpbtn" type="button" title="Telepon Koda (suara)">📞</button>' : '') + '</div>';
+        (u.nama.toLowerCase() === 'koda' ? '<button class="telpbtn" type="button" title="Telepon Koda (suara)">📞</button>' : '') +
+        (privatOn && bolehKelolaOn ? '<button class="' + cls + '" data-nama="' + esc(u.nama) + '" data-aksi="' + aksi + '"' + dis + ' title="' + judul + '">' + isi + '</button>' : '') + '</div>';
     });
     if (!html) html = '<div class="onempty">Belum ada yang online.</div>';
     document.getElementById('onlist').innerHTML = html;
@@ -1001,6 +1017,35 @@
     });
     document.getElementById('onlist').querySelectorAll('.telpbtn').forEach(function (b) {
       b.onclick = function () { bukaTeleponKoda(); };
+    });
+    // V136: tombol tambah/keluarkan anggota dari panel Online — logika sama
+    // seperti tombol di Semua User (addMember/removeMember + verifikasi GET).
+    document.getElementById('onlist').querySelectorAll('.addbtn:not(:disabled)').forEach(function (b) {
+      b.onclick = function () {
+        var nm = b.getAttribute('data-nama');
+        var aksi = b.getAttribute('data-aksi');
+        b.disabled = true;
+        function cekUlang(anggotaHarusnya, pesanGagal) {
+          setTimeout(function () {
+            api('getUsers', { room: roomAktif }).then(function (list2) {
+              var u2 = list2.filter(function (x) { return x.nama.toLowerCase() === nm.toLowerCase(); })[0];
+              var sudah = !!(u2 && u2.anggota);
+              if (sudah === anggotaHarusnya) { muatUsers(); muatOnline(); }
+              else { tampilErr(pesanGagal); b.disabled = false; }
+            }).catch(function () { tampilErr(pesanGagal); b.disabled = false; });
+          }, 1500);
+        }
+        if (aksi === 'hapus') {
+          if (!confirm('Keluarkan "' + nm + '" dari room ini?')) { b.disabled = false; return; }
+          api('removeMember', { room: roomAktif, nama: nm, oleh: namaInput.value.trim(), vid: vid }, 'POST')
+            .then(function () { muatUsers(); muatOnline(); })
+            .catch(function () { cekUlang(false, 'Gagal mengeluarkan user.'); });
+        } else {
+          api('addMember', { room: roomAktif, nama: nm, oleh: namaInput.value.trim(), vid: vid }, 'POST')
+            .then(function () { muatUsers(); muatOnline(); })
+            .catch(function () { cekUlang(true, 'Gagal menambahkan user.'); });
+        }
+      };
     });
     lastOnlineNames = {};
     named.forEach(function (u) { lastOnlineNames[u.nama.toLowerCase()] = true; });

@@ -100,7 +100,7 @@
   #keBawah { position: absolute; right: 16px; bottom: 92px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #d1d7db; background: #fff; color: #54656f; font-size: 22px; line-height: 1; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18); display: none; z-index: 30; align-items: center; justify-content: center; }
   #keBawah.show { display: flex; }
   #keBawah:hover { background: #f0f2f5; }
-  .sidebar { width: 260px; flex-shrink: 0; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; position: sticky; top: 12px; max-height: calc(100vh - 40px); overflow: hidden; display: flex; flex-direction: column; }
+  .sidebar { width: 260px; flex-shrink: 0; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; position: sticky; top: 12px; max-height: calc(100vh - 40px); height: fit-content; overflow: hidden; display: flex; flex-direction: column; }
   .sideinner { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-bottom: 12px; }
   .sidebar h3 { font-size: 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
   .sidebar h3.sechead { cursor: pointer; padding: 4px 6px; margin-left: -6px; margin-right: -6px; border-radius: 6px; }
@@ -125,6 +125,7 @@
   .dmbtn:hover { border-color: #00a884; color: #00a884; }
   .dmbtn:disabled { opacity: .4; cursor: default; }
   .onuser .uname { flex: 1; min-width: 0; }
+  .uphoto { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; }
   .sideclosed { display: none; }
   .sidebar.closed .sideclosed { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 10px; overflow-y: auto; max-height: calc(100vh - 120px); padding-bottom: 4px; }
   .sideclosed .sc-item { width: 36px; height: 36px; border: 1px solid #e5e7eb; background: #fff; border-radius: 10px; font-size: 18px; line-height: 1; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -717,7 +718,7 @@
     named.forEach(function (u) {
       var w = u.warna || '#111827';
       var bisaDM = u.nama.toLowerCase() !== saya;
-      html += '<div class="onuser"><span class="dot" style="background:' + esc(w) + '"></span><span class="uname" style="color:' + esc(w) + '">' + labelSaya(u.nama) + '</span>' +
+      html += '<div class="onuser"><span class="dot" style="background:' + esc(w) + '"></span>' + fotoKecil(u.nama, w) + '<span class="uname" style="color:' + esc(w) + '">' + labelSaya(u.nama) + '</span>' +
         (bisaDM ? '<button class="dmbtn" data-dm="' + esc(u.nama) + '" title="Chat individu dengan ' + esc(u.nama) + '">💬</button>' : '') + '</div>';
     });
     viewers.forEach(function () {
@@ -746,7 +747,7 @@
     var html = '';
     off.forEach(function (u) {
       var bisaDM = u.nama.toLowerCase() !== saya;
-      html += '<div class="onuser off"><span class="dot"></span><span class="uname">' + labelSaya(u.nama) + '</span>' +
+      html += '<div class="onuser off"><span class="dot"></span>' + fotoKecil(u.nama) + '<span class="uname">' + labelSaya(u.nama) + '</span>' +
         (bisaDM ? '<button class="dmbtn" data-dm="' + esc(u.nama) + '" title="Chat individu dengan ' + esc(u.nama) + '">💬</button>' : '') + '</div>';
     });
     offEl.innerHTML = html;
@@ -1260,7 +1261,7 @@
       var aksi = bisaHapus ? 'hapus' : 'tambah';
       var bisaHapusUser = bolehKelola && kunci !== 'andi' && kunci !== 'koda';
       var bisaDM = kunci !== saya;
-      html += '<div class="userrow"><span class="uname">' + labelSaya(u.nama) + '</span>' +
+      html += '<div class="userrow">' + fotoKecil(u.nama) + '<span class="uname">' + labelSaya(u.nama) + '</span>' +
         (bisaDM ? '<button class="dmbtn" data-dm="' + esc(u.nama) + '" title="Chat individu dengan ' + esc(u.nama) + '">💬</button>' : '') +
         '<button class="' + cls + '" data-nama="' + esc(u.nama) + '" data-aksi="' + aksi + '"' + dis + ' title="' + judul + '">' + isi + '</button>' +
         (bisaHapusUser ? '<button class="deluser" data-hapususer="' + esc(u.nama) + '" title="Hapus ' + esc(u.nama) + ' dari room">🗑</button>' : '') + '</div>';
@@ -1547,6 +1548,14 @@
     var m = link.match(/uc\?export=view&id=([A-Za-z0-9_-]+)/);
     if (m) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w200';
     return link;
+  }
+  // Kotak foto profil kecil (24px) untuk daftar user — gambar kalau ada,
+  // huruf awal di kotak warna kalau belum pasang foto.
+  function fotoKecil(nama, warna) {
+    var f = fotoLink(nama);
+    var huruf = ((nama || 'T').trim().charAt(0) || 'T').toUpperCase();
+    if (f) return '<img class="uphoto" src="' + esc(f) + '" alt="">';
+    return '<span class="uphoto" style="background:' + esc(warna || '#6b7280') + '">' + esc(huruf) + '</span>';
   }
   function muatFoto() {
     if (!namaKu()) return;

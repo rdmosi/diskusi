@@ -1728,7 +1728,8 @@
     document.getElementById('fotoModalImg').src = '';
   }
   function muatFoto() {
-    if (!namaKu()) return;
+    if (!namaKu() || muatFotoJalan) return;
+    muatFotoJalan = true;
     api('getFoto', { nama: namaKu() }).then(function (list) {
       fotoMap = {};
       (list || []).forEach(function (f) {
@@ -1740,7 +1741,8 @@
       if (lastList && lastList.length) renderPesan(lastList);
       if (lastOnlineList && lastOnlineList.length) renderOnline(lastOnlineList);
       if (lastUsersList && lastUsersList.length) renderUsers(lastUsersList);
-    }).catch(function () {});
+      muatFotoJalan = false;
+    }).catch(function () { muatFotoJalan = false; });
   }
 
   function muatBintang() {
@@ -2447,10 +2449,12 @@
   function sembunyikanLock() { document.getElementById('lockscreen').classList.add('hidden'); }
 
   // Polling pesan + kehadiran — ID-nya disimpan supaya bisa dimatikan saat keluar (V34).
-  var intervalPesan = null, intervalHadir = null;
+  var intervalPesan = null, intervalHadir = null, intervalFoto = null;
+  var muatFotoJalan = false; // cegah panggilan getFoto bertumpuk kalau server lambat
   function berhentiInterval() {
     if (intervalPesan) { clearInterval(intervalPesan); intervalPesan = null; }
     if (intervalHadir) { clearInterval(intervalHadir); intervalHadir = null; }
+    if (intervalFoto) { clearInterval(intervalFoto); intervalFoto = null; }
   }
 
   // Masuk ke aplikasi: kunci ditutup, lalu semua muatan awal jalan.
@@ -2489,7 +2493,9 @@
     setTimeout(pasangTinggiChat, 500);
     berhentiInterval();
     intervalPesan = setInterval(function () { muatPesan(false); }, 3000);
-    intervalHadir = setInterval(function () { heartbeat(); muatFoto(); muatOnline(); muatUsers(); }, 10000);
+    intervalHadir = setInterval(function () { heartbeat(); muatOnline(); muatUsers(); }, 10000);
+    // Foto profil dicek tiap 1 detik supaya foto baru segera muncul di semua layar.
+    intervalFoto = setInterval(function () { muatFoto(); }, 1000);
   }
 
   // Masuk pakai password — dipanggil tombol Masuk, tombol Enter, dan tombol Go di HP (V33).

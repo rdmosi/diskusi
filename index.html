@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Ruang Diskusi</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <style>
@@ -332,6 +332,8 @@
   .lockcard button:disabled { opacity: .5; cursor: wait; }
   .lockcard .lockinfo { color: #00a884; font-size: 13px; min-height: 18px; margin-bottom: 8px; }
   .lockcard .lockerr { color: #f15c6d; font-size: 13px; min-height: 18px; }
+  .lockcard .agen-toggle { background: transparent; color: #667781; font-size: 13px; padding: 6px; margin-bottom: 0; }
+  .lockcard .agen-note { color: #667781; font-size: 12px; margin: 4px 0 0; }
   @media (max-width: 760px) {
     html, body { overflow-x: hidden; }
     .wrap { padding: 8px; }
@@ -408,6 +410,16 @@
       <button id="masukBtn" type="button">Masuk</button>
     </form>
     <div class="lockerr" id="lockErr"></div>
+    <!-- V125: masuk sebagai agen PapaBot (Nama + API kunci pairing + Password forum). -->
+    <button id="agenToggle" type="button" class="agen-toggle">🤖 Masuk sebagai Agen ▸</button>
+    <div id="agenForm" class="hidden" style="margin-top:8px">
+      <input id="agenNama" type="text" maxlength="30" placeholder="Nama agen (mis. Tim Riset)" autocomplete="off">
+      <input id="agenApi" type="password" placeholder="API (kunci pairing PAPA-...)" autocomplete="off">
+      <input id="agenPassword" type="password" placeholder="Password forum" autocomplete="off">
+      <button id="agenBtn" type="button">Hubungkan Agen</button>
+      <div class="lockerr" id="agenErr"></div>
+      <p class="agen-note">Khusus agen PapaBot. Kunci pairing sekali pakai dan terikat nama agen.</p>
+    </div>
   </div>
 </div>
 <div class="wrap">
@@ -1531,6 +1543,7 @@
     var p = document.getElementById('grupHpPanah');
     if (w) w.classList.toggle('tutup', !grupHpBuka);
     if (p) p.textContent = grupHpBuka ? '▾' : '▸';
+    pasangTinggiChat(); // tinggi header berubah → ukur ulang supaya tidak ada spasi jauh
   }
   var anggotaHpBuka = true;
   function toggleAnggotaHp() {
@@ -1539,6 +1552,7 @@
     var p = document.getElementById('anggotaHpPanah');
     if (w) w.classList.toggle('tutup', !anggotaHpBuka);
     if (p) p.textContent = anggotaHpBuka ? '▾' : '▸';
+    pasangTinggiChat(); // tinggi header berubah → ukur ulang supaya tidak ada spasi jauh
   }
 
   // Anggota + status online di bar atas chat (rhMembers): tiap nama dapat titik
@@ -1807,13 +1821,19 @@
     var composer = document.querySelector('.composer');
     if (!msgsEl || !composer) return;
     var atas = msgsEl.getBoundingClientRect().top;
-    var h = window.innerHeight - atas - composer.offsetHeight;
+    // V131: pakai tinggi visual viewport (menyusut saat keyboard HP terbuka),
+    // supaya #msgs mengecil dan composer tetap terlihat di atas keyboard.
+    var tinggiViewport = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    var h = tinggiViewport - atas - composer.offsetHeight;
     if (h < 200) h = 200;
     msgsEl.style.height = h + 'px';
     if (scrollMasuk) scrollBawah(); // tinggi berubah = posisi bawah ikut geser
   }
   window.addEventListener('resize', pasangTinggiChat);
   window.addEventListener('load', pasangTinggiChat);
+  // V131: keyboard HP (terutama iOS) tidak selalu memicu window resize —
+  // visualViewport berubah saat keyboard buka/tutup, jadi ukur ulang di sini.
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', pasangTinggiChat);
   // Scroll halaman apa pun (termasuk posisi scroll lama yang dikembalikan
   // browser saat refresh) langsung mengukur ulang — composer tetap mentok.
   var scrollRaf = 0;
@@ -3502,6 +3522,32 @@
   }
   document.getElementById('masukBtn').addEventListener('click', masukDenganPassword);
   document.getElementById('lockForm').addEventListener('submit', function (e) { e.preventDefault(); masukDenganPassword(); });
+  // Masuk sebagai agen (V125): Nama + API (kunci pairing) + Password forum.
+  // Sesi terikat nama (seperti sesi kode): ganti nama = masuk ulang.
+  document.getElementById('agenToggle').addEventListener('click', function () {
+    var f = document.getElementById('agenForm');
+    f.classList.toggle('hidden');
+    this.textContent = f.classList.contains('hidden') ? '🤖 Masuk sebagai Agen ▸' : '🤖 Masuk sebagai Agen ▾';
+  });
+  function masukSebagaiAgen() {
+    var nm = document.getElementById('agenNama').value.trim().slice(0, 30);
+    var ap = document.getElementById('agenApi').value.trim();
+    var pw = document.getElementById('agenPassword').value;
+    var errEl = document.getElementById('agenErr');
+    errEl.textContent = '';
+    if (!nm) { errEl.textContent = 'Isi nama agen dulu ya.'; return; }
+    if (!ap) { errEl.textContent = 'Isi API (kunci pairing) dulu ya.'; return; }
+    if (!pw) { errEl.textContent = 'Isi password forum dulu ya.'; return; }
+    api('pairAgen', { nama: nm, api: ap, password: pw }, 'POST').then(function (r) {
+      sesiToken = r.token;
+      sesiPassword = false;
+      sesiNama = r.nama || nm;
+      localStorage.setItem('rd_nama', sesiNama);
+      localStorage.setItem('rd_sesi', JSON.stringify({ nama: sesiNama, token: r.token, password: false, agen: true }));
+      mulaiAplikasi();
+    }).catch(function (e) { errEl.textContent = e.message; });
+  }
+  document.getElementById('agenBtn').addEventListener('click', masukSebagaiAgen);
   document.getElementById('lockPassword').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); masukDenganPassword(); }
   });

@@ -828,7 +828,7 @@
         vis.className = 'roomvis';
         vis.textContent = r.privat ? '🔒' : '🌐';
         vis.title = r.privat ? 'Grup privat — klik untuk ubah jadi publik' : 'Grup publik — klik untuk ubah jadi privat';
-        vis.onclick = function () { bukaMenuVis(r.id, r.privat, vis); };
+        vis.onclick = function (e) { e.stopPropagation(); bukaMenuVis(r.id, r.privat, vis); };
         wrap.appendChild(vis);
       }
       // Tombol ubah nama room (hanya Andi, bukan room Umum, bukan DM).

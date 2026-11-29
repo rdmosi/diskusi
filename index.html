@@ -148,6 +148,8 @@
   .msg.saya .menubtn { color: #dbeafe; }
   .msg .meta { font-size: 12px; color: #667781; margin-bottom: 2px; }
   .msg .meta b { color: #111b21; font-size: 14px; }
+  .msg .meta b.nmklik { cursor: pointer; }
+  .msg .meta b.nmklik:hover { text-decoration: underline; }
   .msg .text { font-size: 15px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: #111b21; }
   .msg .text a, .quote a { color: #008069; text-decoration: none; word-break: break-all; }
   .msg .text a:hover, .quote a:hover { text-decoration: underline; }
@@ -466,6 +468,14 @@
   }, { passive: true });
   // Gambar (thumbnail Drive) yang telat load bikin konten memanjang — mentok lagi.
   msgsEl.addEventListener('load', function () { if (scrollMasuk) scrollBawah(); }, true);
+  // Shortcut: klik nama pengirim di kolom chat = langsung ke DM pribadi dengannya.
+  msgsEl.addEventListener('click', function (e) {
+    var t = (e.target && e.target.closest) ? e.target.closest('.meta b.nmklik') : null;
+    if (!t) return;
+    var nm = t.getAttribute('data-nama');
+    if (!nm || nm.toLowerCase() === (namaInput.value || '').trim().toLowerCase()) return;
+    bukaDM(nm, null);
+  });
   var replybarEl = document.getElementById('replybar');
   var replybarTextEl = document.getElementById('replybarText');
 
@@ -1321,7 +1331,7 @@
       html += '<div class="msg' + (m.pending ? ' pending' : '') + (saya ? ' saya' : '') + (modePilih && !m.pending ? ' pilih' : '') + (terpilih[idx] ? ' terpilih' : '') + '" data-i="' + idx + '">';
       if (modePilih && !m.pending) html += '<input type="checkbox" class="pilihbox" tabindex="-1"' + (terpilih[idx] ? ' checked' : '') + '>';
       if (!saya) html += '<div class="avatar" style="background:' + esc(warna) + '">' + esc(huruf) + '</div>';
-      html += '<div class="bubble"><div class="meta"><b style="color:' + esc(terangWarna(warna)) + '">' + esc(m.nama) + '</b>' + (bintangSet[kunciPesan(m)] ? ' <span title="Berbintang">⭐</span>' : '') + '</div>';
+      html += '<div class="bubble"><div class="meta"><b' + (saya ? '' : ' class="nmklik" data-nama="' + esc(m.nama) + '" title="Klik untuk kirim DM ke ' + esc(m.nama) + '"') + ' style="color:' + esc(terangWarna(warna)) + '">' + esc(m.nama) + '</b>' + (bintangSet[kunciPesan(m)] ? ' <span title="Berbintang">⭐</span>' : '') + '</div>';
       if (m.balas) {
         var isiKutip = m.balas.teks ? linkify(potong(m.balas.teks, 120)) : (m.balas.fileNama ? '📎 ' + esc(m.balas.fileNama) : '');
         html += '<div class="quote"><b style="color:' + esc(terangWarna(warnaUser[m.balas.nama] || '#667781')) + '">' + esc(m.balas.nama || '') + '</b><span>' + isiKutip + '</span></div>';

@@ -304,6 +304,14 @@
   .emojipanel .egrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
   .emojipanel .egrid button { background: none; border: none; font-size: 22px; line-height: 1.5; cursor: pointer; padding: 3px 0; border-radius: 8px; }
   .emojipanel .egrid button:hover { background: #f0f2f5; }
+  /* Panel mention @ (V128): ketik @ lalu pilih nama / Semua. */
+  .mentionpanel { position: absolute; bottom: 64px; left: 10px; background: #ffffff; border: 1px solid #d1d7db; border-radius: 12px; padding: 4px; width: 230px; max-height: 220px; overflow-y: auto; display: none; box-shadow: 0 4px 16px rgba(0,0,0,.4); z-index: 20; }
+  .mentionpanel.open { display: block; }
+  .mentionpanel button { display: block; width: 100%; text-align: left; background: none; border: none; padding: 8px 10px; font-size: 14px; cursor: pointer; border-radius: 8px; color: #111b21; }
+  .mentionpanel button:hover { background: #f0f2f5; }
+  .mentionpanel button.semua { font-weight: 700; color: #1d4ed8; }
+  .mention { background: #dbeafe; color: #1d4ed8; font-weight: 600; padding: 0 3px; border-radius: 4px; }
+  .msg.saya .mention { background: rgba(255,255,255,.28); color: #fff; }
   .filechip { display: none; align-items: center; gap: 8px; background: #ffffff; border-radius: 8px; padding: 6px 10px; font-size: 13px; color: #111b21; margin-bottom: 8px; }
   .filechip.show { display: flex; }
   .filechip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -491,6 +499,7 @@
           <button class="send" id="kirim" title="Kirim" aria-label="Kirim"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg></button>
         </div>
         <input id="file" type="file" hidden>
+        <div class="mentionpanel" id="mentionPanel"></div>
         <div id="err"></div>
       </div>
     </div>
@@ -1724,9 +1733,23 @@
   }
 
   // Format isi pesan ala WhatsApp: *tebal* + URL jadi tautan yang bisa diklik.
+  // Sorot mention: @semua / @all selalu; @Nama kalau namanya dikenal (semua user
+  // + anggota room aktif). @ harus di awal teks atau setelah spasi, jadi alamat
+  // email (user@contoh.com) tidak ikut tersorot.
+  function sorotMention(e) {
+    var nama = (lastUsersList || []).map(function (u) { return u.nama; });
+    var aktif = roomsSaatIni.filter(function (r) { return r.id === roomAktif; })[0];
+    if (aktif && aktif.anggota) aktif.anggota.forEach(function (n) { if (nama.indexOf(n) < 0) nama.push(n); });
+    return e.replace(/(^|[\s])@([A-Za-z0-9_]+)/g, function (cocok, depan, kata) {
+      var k = kata.toLowerCase();
+      var dikenal = k === 'semua' || k === 'all' || nama.some(function (n) { return n.toLowerCase() === k; });
+      if (!dikenal) return cocok;
+      return depan + '<span class="mention">@' + kata + '</span>';
+    });
+  }
   function linkify(s) {
     var e = esc(s).replace(/\*([^*]+)\*/g, '<b>$1</b>');
-    return e.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/g, function (url) {
+    e = e.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/g, function (url) {
       var akhir = '';
       while (url.length && '.,;:!?)]}'.indexOf(url.charAt(url.length - 1)) >= 0) {
         akhir = url.charAt(url.length - 1) + akhir;
@@ -1736,6 +1759,7 @@
       if (href.indexOf('www.') === 0) href = 'https://' + href;
       return '<a href="' + href + '" target="_blank" rel="noopener">' + url + '</a>' + akhir;
     });
+    return sorotMention(e);
   }
 
   // Balas pesan: tampilkan bar kutipan di atas kolom tulis.
@@ -3241,6 +3265,53 @@
     e.stopPropagation();
     emojiPanel.classList.toggle('open');
   });
+  // Mention @ (V128): ketik @ di kolom chat → panel saran muncul. Paling atas
+  // selalu "👥 Semua" (@semua = panggil semua user), di bawahnya nama user yang
+  // cocok dengan ketikan. Ketuk saran untuk menyisipkan @Nama / @semua.
+  var mentionPanel = document.getElementById('mentionPanel');
+  var mentionAwal = -1; // posisi @ yang sedang diketik (-1 = tidak ada)
+  function tutupMention() { mentionPanel.classList.remove('open'); mentionAwal = -1; }
+  function isiMention() {
+    var pos = teksEl.selectionStart || 0;
+    var sebelum = teksEl.value.slice(0, pos);
+    var m = sebelum.match(/@([A-Za-z0-9_]*)$/);
+    if (!m) { tutupMention(); return; }
+    mentionAwal = pos - m[0].length;
+    var ketik = (m[1] || '').toLowerCase();
+    var nama = (lastUsersList || []).map(function (u) { return u.nama; });
+    var aktif = roomsSaatIni.filter(function (r) { return r.id === roomAktif; })[0];
+    if (aktif && aktif.anggota) aktif.anggota.forEach(function (n) { if (nama.indexOf(n) < 0) nama.push(n); });
+    var saya = (namaInput.value || '').trim().toLowerCase();
+    var cocok = nama.filter(function (n) { return n.toLowerCase() !== saya && n.toLowerCase().indexOf(ketik) >= 0; });
+    mentionPanel.innerHTML = '';
+    var bSemua = document.createElement('button');
+    bSemua.type = 'button';
+    bSemua.className = 'semua';
+    bSemua.textContent = '👥 Semua';
+    bSemua.addEventListener('click', function (ev) { ev.stopPropagation(); sisipMention('semua'); });
+    mentionPanel.appendChild(bSemua);
+    cocok.slice(0, 8).forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = '@' + n;
+      b.addEventListener('click', function (ev) { ev.stopPropagation(); sisipMention(n); });
+      mentionPanel.appendChild(b);
+    });
+    mentionPanel.classList.add('open');
+  }
+  function sisipMention(nama) {
+    if (mentionAwal < 0) return;
+    var pos = teksEl.selectionStart || 0;
+    var v = teksEl.value;
+    teksEl.value = v.slice(0, mentionAwal) + '@' + nama + ' ' + v.slice(pos);
+    var p = mentionAwal + nama.length + 2;
+    tutupMention();
+    teksEl.focus();
+    teksEl.setSelectionRange(p, p);
+    teksEl.dispatchEvent(new Event('input'));
+  }
+  teksEl.addEventListener('input', isiMention);
+  teksEl.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutupMention(); });
   document.addEventListener('click', function () {
     emojiPanel.classList.remove('open');
   });
@@ -3253,6 +3324,7 @@
   });
 
   kirimBtn.addEventListener('click', function () {
+    tutupMention();
     var nama = namaInput.value.trim();
     if (!nama) { tampilErr('Isi nama dulu ya.'); namaInput.focus(); return; }
     localStorage.setItem('rd_nama', nama);

@@ -48,6 +48,8 @@
   .atastitle .foto-saya { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
   .gantifoto { background: #fff; border: 1px solid #d1d5db; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; color: #374151; cursor: pointer; flex-shrink: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
   .gantifoto:hover { border-color: #22c55e; color: #15803d; }
+  .hapusfoto { background: #fff; border: 1px solid #d1d5db; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; color: #374151; cursor: pointer; flex-shrink: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+  .hapusfoto:hover { border-color: #dc2626; color: #b91c1c; }
   .roomheader { display: flex; gap: 10px; align-items: center; background: #f0f2f5; border: 1px solid #d1d7db; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; }
   .rh-avatar { width: 40px; height: 40px; border-radius: 50%; background: #00a884; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0; }
   .rh-avatar.emoji { background: transparent; font-size: 30px; }
@@ -325,7 +327,7 @@
   </div>
 </div>
 <div class="wrap">
-  <div class="atastitle"><span id="atasNama">👤</span><img id="fotoAtas" class="foto-saya" src="" alt="" style="display:none" onclick="bukaFotoModal(namaKu())" title="Klik untuk lihat foto profil"><button id="gantiFotoBtn" type="button" class="gantifoto" title="Ganti foto profil">📷 Ganti Foto Profil</button><button id="atasToggle" class="sectoggle" type="button" title="Sembunyikan">▾</button></div>
+  <div class="atastitle"><span id="atasNama">👤</span><img id="fotoAtas" class="foto-saya" src="" alt="" style="display:none" onclick="bukaFotoModal(namaKu())" title="Klik untuk lihat foto profil"><button id="gantiFotoBtn" type="button" class="gantifoto" title="Ganti foto profil">📷 Ganti Foto Profil</button><button id="hapusFotoBtn" type="button" class="hapusfoto" title="Hapus foto profil" style="display:none">🗑 Hapus Foto</button><button id="atasToggle" class="sectoggle" type="button" title="Sembunyikan">▾</button></div>
   <input type="file" id="fotoInput" accept="image/*" style="display:none">
   <div id="atasIsi">
   <div class="namebar">
@@ -840,6 +842,9 @@
     var img = document.getElementById('fotoAtas');
     var foto = nm ? fotoLink(nm) : '';
     if (foto) { img.src = foto; img.style.display = ''; } else { img.removeAttribute('src'); img.style.display = 'none'; }
+    // Tombol hapus foto hanya muncul kalau user sudah pasang foto.
+    var hapusBtn = document.getElementById('hapusFotoBtn');
+    if (hapusBtn) hapusBtn.style.display = foto ? '' : 'none';
     aturSemuaUser();
   }
 
@@ -927,6 +932,37 @@
     };
     img.onerror = function () { URL.revokeObjectURL(urlAsal); tampilPratinjau(f, f.name, f.type); };
     img.src = urlAsal;
+  });
+  // Hapus foto profil — kembali ke default (huruf awal).
+  document.getElementById('hapusFotoBtn').addEventListener('click', function () {
+    if (!namaKu()) return;
+    if (!fotoLink(namaKu())) { tampilErr('Belum ada foto profil untuk dihapus.'); return; }
+    if (!confirm('Hapus foto profil? Foto akan kembali ke default (huruf awal).')) return;
+    api('hapusFoto', { nama: namaKu() }, 'POST')
+      .then(function () {
+        delete fotoMap[namaKu().toLowerCase()];
+        tampilOk('Foto profil dihapus!');
+        tulisAtasNama();
+        if (lastList && lastList.length) renderPesan(lastList);
+        if (lastOnlineList && lastOnlineList.length) renderOnline(lastOnlineList);
+        if (lastUsersList && lastUsersList.length) renderUsers(lastUsersList);
+        muatFoto();
+      })
+      .catch(function (err) {
+        // Respons POST Google sering 411 padahal tulisannya berhasil — verifikasi lewat GET.
+        muatFoto();
+        setTimeout(function () {
+          if (!fotoLink(namaKu())) {
+            tampilOk('Foto profil dihapus!');
+            tulisAtasNama();
+            if (lastList && lastList.length) renderPesan(lastList);
+            if (lastOnlineList && lastOnlineList.length) renderOnline(lastOnlineList);
+            if (lastUsersList && lastUsersList.length) renderUsers(lastUsersList);
+          } else {
+            tampilErr('Gagal menghapus foto profil: ' + err.message);
+          }
+        }, 1500);
+      });
   });
   document.getElementById('atasToggle').addEventListener('click', function () {
     var isi = document.getElementById('atasIsi');

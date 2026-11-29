@@ -267,12 +267,19 @@
   .lockcard .lockinfo { color: #00a884; font-size: 13px; min-height: 18px; margin-bottom: 8px; }
   .lockcard .lockerr { color: #f15c6d; font-size: 13px; min-height: 18px; }
   @media (max-width: 760px) {
+    html, body { overflow-x: hidden; }
     .wrap { padding: 8px; }
     header { padding: 10px 12px; }
     header h1 { font-size: 18px; }
     header p { display: none; }
     .layout { flex-direction: column; }
-    .maincol { order: -1; }
+    .maincol { order: -1; min-width: 0; max-width: 100%; }
+    /* Tombol jadi ikon saja di HP supaya header muat dan tidak mendorong halaman melebar. */
+    .rh-lbl, .btn-lbl { display: none; }
+    .rh-btn { padding: 6px 8px; }
+    .gantifoto, .hapusfoto { padding: 3px 8px; }
+    .roomheader { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
+    .rh-members { white-space: normal; overflow: visible; text-overflow: clip; }
     .sidebar { width: 100%; position: static; max-height: none; }
     .sidebar h3 .toggle { display: inline; }
     .sidebar.collapsed .onlist, .sidebar.collapsed .rooms { display: none; }
@@ -327,7 +334,7 @@
   </div>
 </div>
 <div class="wrap">
-  <div class="atastitle"><span id="atasNama">👤</span><img id="fotoAtas" class="foto-saya" src="" alt="" style="display:none" onclick="bukaFotoModal(namaKu())" title="Klik untuk lihat foto profil"><button id="gantiFotoBtn" type="button" class="gantifoto" title="Ganti foto profil">📷 Ganti Foto Profil</button><button id="hapusFotoBtn" type="button" class="hapusfoto" title="Hapus foto profil" style="display:none">🗑 Hapus Foto</button><button id="atasToggle" class="sectoggle" type="button" title="Sembunyikan">▾</button></div>
+  <div class="atastitle"><span id="atasNama">👤</span><img id="fotoAtas" class="foto-saya" src="" alt="" style="display:none" onclick="bukaFotoModal(namaKu())" title="Klik untuk lihat foto profil"><button id="gantiFotoBtn" type="button" class="gantifoto" title="Ganti foto profil">📷 <span class="btn-lbl">Ganti Foto Profil</span></button><button id="hapusFotoBtn" type="button" class="hapusfoto" title="Hapus foto profil" style="display:none">🗑 <span class="btn-lbl">Hapus Foto</span></button><button id="atasToggle" class="sectoggle" type="button" title="Sembunyikan">▾</button></div>
   <input type="file" id="fotoInput" accept="image/*" style="display:none">
   <div id="atasIsi">
   <div class="namebar">
@@ -373,9 +380,9 @@
           <div class="rh-name" id="rhName">Umum</div>
           <div class="rh-members" id="rhMembers"></div>
         </div>
-        <button class="rh-btn" id="bintangBtn" type="button" title="Pesan berbintang di room ini">⭐ Berbintang</button>
-        <button class="rh-btn" id="fileBtn" type="button" title="Lihat file di room ini">📁 File</button>
-        <button class="rh-btn" id="pilihBtn" type="button" title="Pilih beberapa pesan">☑ Pilih</button>
+        <button class="rh-btn" id="bintangBtn" type="button" title="Pesan berbintang di room ini">⭐ <span class="rh-lbl">Berbintang</span></button>
+        <button class="rh-btn" id="fileBtn" type="button" title="Lihat file di room ini">📁 <span class="rh-lbl">File</span></button>
+        <button class="rh-btn" id="pilihBtn" type="button" title="Pilih beberapa pesan">☑ <span class="rh-lbl">Pilih</span></button>
         <button class="rh-btn" id="tutupDmBtn" type="button" title="Tutup chat ini" style="display:none">✕ Tutup</button>
       </div>
       <div class="iconpicker" id="iconPicker"></div>

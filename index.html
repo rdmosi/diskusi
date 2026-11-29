@@ -46,7 +46,7 @@
   .atastitle { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: #374151; }
   .atastitle span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
   .atastitle .foto-saya { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
-  .gantifoto { background: #fff; border: 1px solid #d1d5db; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; color: #374151; cursor: pointer; flex-shrink: 0; white-space: nowrap; }
+  .gantifoto { background: #fff; border: 1px solid #d1d5db; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; color: #374151; cursor: pointer; flex-shrink: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
   .gantifoto:hover { border-color: #22c55e; color: #15803d; }
   .roomheader { display: flex; gap: 10px; align-items: center; background: #f0f2f5; border: 1px solid #d1d7db; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; }
   .rh-avatar { width: 40px; height: 40px; border-radius: 50%; background: #00a884; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; flex-shrink: 0; }
@@ -101,7 +101,7 @@
   #keBawah.show { display: flex; }
   #keBawah:hover { background: #f0f2f5; }
   .sidebar { width: 260px; flex-shrink: 0; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; position: sticky; top: 12px; max-height: calc(100vh - 40px); overflow: hidden; display: flex; flex-direction: column; }
-  .sideinner { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 48px; }
+  .sideinner { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 12px; }
   .sidebar h3 { font-size: 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
   .sidebar h3 .toggle { display: none; background: none; border: none; font-size: 16px; cursor: pointer; color: #6b7280; padding: 2px 6px; }
   .onuser { display: flex; gap: 8px; align-items: center; padding: 6px 2px; font-size: 14px; border-bottom: 1px solid #f3f4f6; word-break: break-word; }
@@ -461,15 +461,19 @@
   // Tombol "ke bawah" (V75): muncul di kanan bawah chat kalau user scroll ke atas — ketuk untuk langsung ke pesan terbaru.
   var keBawahBtn = document.getElementById('keBawah');
   function aturTombolBawah() {
-    var jauh = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight > 120;
+    var jauh = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight > 40;
     keBawahBtn.classList.toggle('show', jauh);
   }
   keBawahBtn.addEventListener('click', function () {
     msgsEl.scrollTo({ top: msgsEl.scrollHeight, behavior: 'smooth' });
   });
   // User sengaja scroll ke atas = hentikan fase masuk (jangan ditarik ke bawah).
+  // Gerakan ke atas sekecil apa pun membatalkan — sebelumnya butuh >120px,
+  // sehingga scroll sedikit langsung ditarik lagi ke bawah (terasa "tidak bisa scroll ke atas").
+  var scrollTerakhir = 0;
   msgsEl.addEventListener('scroll', function () {
-    if (scrollMasuk && msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight > 120) scrollMasuk = false;
+    if (scrollMasuk && msgsEl.scrollTop < scrollTerakhir) scrollMasuk = false;
+    scrollTerakhir = msgsEl.scrollTop;
     aturTombolBawah();
   }, { passive: true });
   // Gambar (thumbnail Drive) yang telat load bikin konten memanjang — mentok lagi.
@@ -791,8 +795,11 @@
   function tulisAtasNama() {
     var el = document.getElementById('atasNama');
     var nm = (namaInput.value || '').trim();
+    el.innerHTML = nm ? ('👤 ' + esc(nm)) : '👤';
+    // Hasil ganti foto tampil di samping tulisan "Ganti Foto Profil".
+    var btn = document.getElementById('gantiFotoBtn');
     var foto = nm ? fotoLink(nm) : '';
-    el.innerHTML = foto ? ('<img class="foto-saya" src="' + esc(foto) + '" alt="">' + esc(nm)) : (nm ? ('👤 ' + esc(nm)) : '👤');
+    btn.innerHTML = foto ? ('<img class="foto-saya" src="' + esc(foto) + '" alt=""> Ganti Foto Profil') : '📷 Ganti Foto Profil';
   }
   // Ganti foto profil sendiri: pilih gambar → upload → simpan ke tab Foto.
   document.getElementById('gantiFotoBtn').addEventListener('click', function () {
@@ -1420,7 +1427,7 @@
       html += '</div>';
       html += '</div></div>';
     });
-    var dekatBawah = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 120;
+    var dekatBawah = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 40;
     msgsEl.innerHTML = html;
     msgsEl.querySelectorAll('.replybtn').forEach(function (b) {
       b.onclick = function () {

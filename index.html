@@ -25,6 +25,13 @@
   .saya { opacity: .7; font-size: 12px; }
   .rooms { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
   .roomsMobile { display: none; }
+  /* Grup HP (V126): hanya tampil di HP — daftar grup bisa di-minimize, anggota terlihat. */
+  .grupHp { display: none; }
+  .grupHp-toggle { background: none; border: none; color: #111b21; font-size: 14px; font-weight: 700; cursor: pointer; padding: 4px 2px; text-align: left; }
+  .grupHp-anggota { color: #667781; font-size: 13px; padding: 2px 2px 0; }
+  .grupHp-anggota .mline { display: inline-flex; align-items: center; }
+  .grupHp-anggota .gdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #059669; margin-right: 4px; flex-shrink: 0; }
+  .grupHp-anggota .gdot.off { background: #9ca3af; }
   .aturan { background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; }
   .aturan summary { cursor: pointer; font-weight: 600; font-size: 14px; }
   .aturan ol { margin: 8px 0 2px 20px; line-height: 1.6; }
@@ -334,9 +341,13 @@
     .sidebar h3 .toggle { display: inline; }
     .sidebar.collapsed .onlist, .sidebar.collapsed .rooms { display: none; }
     /* Pindah room langsung dari atas chat — tanpa scroll ke bawah. */
-    .roomsMobile { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+    .grupHp { display: block; margin-bottom: 8px; }
+    .grupHp.tutup .roomsMobile, .grupHp.tutup .grupHp-anggota { display: none; }
+    .roomsMobile { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 4px; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
     .roomsMobile .room { flex: 0 0 auto; flex-direction: row; padding: 6px 12px; border-radius: 999px; font-size: 13px; }
     .roomsMobile .room .rcount { margin-left: 4px; }
+    /* Tombol PapaBot (V126): di HP dibuat lebih besar + jelas di atas composer. */
+    .papabtn { bottom: 110px; right: 12px; padding: 12px 16px; font-size: 15px; }
     .sidebar.closed { width: 48px; }
     #msgs { height: calc(100dvh - 330px); min-height: 340px; }
     .namebar input, .composer textarea { font-size: 16px; }
@@ -425,7 +436,11 @@
       </div>
     </aside>
     <div class="maincol">
-      <div class="roomsMobile" id="roomsMobile"></div>
+      <div class="grupHp" id="grupHp">
+        <button class="grupHp-toggle" id="grupHpToggle" type="button" onclick="toggleGrupHp()">💬 Grup <span id="grupHpPanah">▾</span></button>
+        <div class="roomsMobile" id="roomsMobile"></div>
+        <div class="grupHp-anggota" id="anggotaHp"></div>
+      </div>
       <div class="roomheader" id="roomheader">
         <div class="rh-avatar emoji" id="rhAvatar">🌐</div>
         <div class="rh-info">
@@ -1486,6 +1501,16 @@
     }
   }
 
+  // Grup HP bisa di-minimize/unhide (V126): tombol 💬 Grup di atas chat.
+  var grupHpBuka = true;
+  function toggleGrupHp() {
+    grupHpBuka = !grupHpBuka;
+    var w = document.getElementById('grupHp');
+    var p = document.getElementById('grupHpPanah');
+    if (w) w.classList.toggle('tutup', !grupHpBuka);
+    if (p) p.textContent = grupHpBuka ? '▾' : '▸';
+  }
+
   // Anggota + status online di bar atas chat (rhMembers): tiap nama dapat titik
   // hijau (online) / abu-abu (offline) di sampingnya. Dipanggil saat ganti room,
   // saat daftar user berubah, dan saat status online berubah.
@@ -1500,6 +1525,8 @@
       if (sayaAnggotaDM) {
         var lawanH = (aktif.anggota || []).filter(function (nm) { return nm.toLowerCase() !== saya; })[0];
         el.textContent = 'Obrolan individu — hanya kamu dan ' + (lawanH || '') + '.';
+        var ah1 = document.getElementById('anggotaHp');
+        if (ah1) ah1.textContent = el.textContent;
         return;
       }
       // Bukan anggotanya (memantau DM orang lain) — lanjut ke bawah,
@@ -1508,6 +1535,8 @@
     var names = aktif.privat ? (aktif.anggota || []) : lastUsersList.map(function (u) { return u.nama; });
     if (!names.length) {
       el.textContent = aktif.privat ? 'Anggota: —' : 'Room publik — semua orang bisa lihat dan ikut ngobrol.';
+      var ah0 = document.getElementById('anggotaHp');
+      if (ah0) ah0.textContent = el.textContent;
       return;
     }
     // V85: labelSaya() JANGAN di-esc() lagi — nama di dalamnya sudah di-esc(),
@@ -1516,6 +1545,9 @@
       var on = !!lastOnlineNames[nm.toLowerCase()];
       return '<span class="mline"><span class="gdot' + (on ? '' : ' off') + '"></span>' + labelSaya(nm) + '</span>';
     }).join(' ');
+    // V126: cerminkan anggota yang sama ke baris anggota di bawah chip grup HP.
+    var ah = document.getElementById('anggotaHp');
+    if (ah) ah.innerHTML = el.innerHTML;
   }
 
   // Buka/bikin room DM 1-lawan-1 dengan user, lalu pindah ke sana.

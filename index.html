@@ -138,6 +138,15 @@
   .foto-saya, .msg .avatar, .uphoto { cursor: pointer; }
   /* Penampil foto profil besar (V104) — klik foto di mana saja. */
   .fotomodal { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.8); padding: 16px; }
+  #filePrevIsi img { max-width: 92vw; max-height: 76vh; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.5); display: block; margin: 0 auto; }
+  #filePrevIsi video { max-width: 92vw; max-height: 76vh; border-radius: 12px; display: block; margin: 0 auto; background: #000; }
+  #filePrevIsi iframe { width: min(92vw, 820px); height: min(76vh, 620px); border: 0; border-radius: 12px; background: #fff; display: block; margin: 0 auto; }
+  #filePrevIsi .prevtdk { color: #fff; font-size: 15px; text-align: center; padding: 24px 8px; }
+  #filePrevAksi button { background: #fff; color: #111b21; border: 1px solid #d1d7db; border-radius: 999px; padding: 7px 16px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  #filePrevAksi button.hapus { color: #b91c1c; border-color: #fca5a5; }
+  .mname { cursor: pointer; }
+  .mname:hover { text-decoration: underline; }
+  .makt.hapus { color: #b91c1c; }
   .fotomodal.hidden { display: none; }
   .fotomodal-box { position: relative; max-width: 92vw; text-align: center; }
   .fotomodal-box img { max-width: 92vw; max-height: 82vh; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.5); display: block; }
@@ -441,6 +450,16 @@
     </div>
   </div>
 
+  <!-- Pratinjau file (V119): klik nama file di modal File — tampil di website. -->
+  <div id="filePrev" class="fotomodal hidden" onclick="tutupPratinjauFile()">
+    <div class="fotomodal-box" onclick="event.stopPropagation()">
+      <button class="fotomodal-x" type="button" onclick="tutupPratinjauFile()" title="Tutup">✕</button>
+      <div id="filePrevIsi"></div>
+      <div id="filePrevNama" class="fotomodal-nama"></div>
+      <div id="filePrevAksi" style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"></div>
+    </div>
+  </div>
+
 <script>
   // Backend: Google Apps Script (Web App, Execute as Me, Anyone).
   // Data pesan di Google Sheet, file di folder Google Drive.
@@ -614,7 +633,7 @@
     bukaFotoModal(t.getAttribute('data-foto'));
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') tutupFotoModal();
+    if (e.key === 'Escape') { tutupFotoModal(); tutupPratinjauFile(); }
   });
   var replybarEl = document.getElementById('replybar');
   var replybarTextEl = document.getElementById('replybarText');
@@ -1881,6 +1900,64 @@
     document.getElementById('fotoModal').classList.add('hidden');
     document.getElementById('fotoModalImg').src = '';
   }
+  // Pratinjau file (V119): klik nama file di modal File — tampil di website.
+  function fidDrive(link) {
+    var m = String(link || '').match(/(?:\/d\/|uc\?export=view&id=|id=)([A-Za-z0-9_-]+)/);
+    return m ? m[1] : '';
+  }
+  function bukaPratinjauFile(m) {
+    var isi = document.getElementById('filePrevIsi');
+    var fid = fidDrive(m.fileLink);
+    var namaFile = m.fileNama || 'File';
+    if (m.fileJenis === 'image') {
+      var src = /\.gif$/i.test(namaFile)
+        ? (fid ? 'https://drive.google.com/uc?export=view&id=' + fid : m.fileLink)
+        : (fid ? 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w1200' : m.fileLink);
+      isi.innerHTML = '<img src="' + esc(src) + '" alt="' + esc(namaFile) + '">';
+    } else if (m.fileJenis === 'video') {
+      var vsrc = fid ? 'https://drive.google.com/uc?export=view&id=' + fid : m.fileLink;
+      isi.innerHTML = '<video src="' + esc(vsrc) + '" controls autoplay playsinline></video>';
+    } else if (/\.pdf$/i.test(namaFile)) {
+      var psrc = fid ? 'https://drive.google.com/file/d/' + fid + '/preview' : m.fileLink;
+      isi.innerHTML = '<iframe src="' + esc(psrc) + '"></iframe>';
+    } else {
+      isi.innerHTML = '<div class="prevtdk">Pratinjau tidak tersedia untuk jenis file ini.<br>Gunakan Buka untuk melihat sumbernya.</div>';
+    }
+    document.getElementById('filePrevNama').textContent = namaFile + ' · ' + (m.nama || '') + ' · ' + formatWaktu(m.waktu);
+    var aksi = document.getElementById('filePrevAksi');
+    aksi.innerHTML = '<button type="button" data-a="buka">Buka sumber</button>' +
+      '<button type="button" data-a="kirim">Kirim</button>' +
+      (bolehHapus(m) ? '<button type="button" class="hapus" data-a="hapus">Hapus</button>' : '') +
+      '<button type="button" data-a="tutup">Tutup</button>';
+    aksi.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var a = b.getAttribute('data-a');
+        if (a === 'buka') window.open(m.fileLink, '_blank', 'noopener');
+        else if (a === 'kirim') { tutupPratinjauFile(); tutupModal(); kirimUlangFile(m); }
+        else if (a === 'hapus') { tutupPratinjauFile(); hapusFile(m); }
+        else tutupPratinjauFile();
+      });
+    });
+    document.getElementById('filePrev').classList.remove('hidden');
+  }
+  function tutupPratinjauFile() {
+    document.getElementById('filePrev').classList.add('hidden');
+    document.getElementById('filePrevIsi').innerHTML = '';
+  }
+  // Hapus file (V119): hapus pesan yang membawa file ini (pengirim sendiri atau Andi).
+  function hapusFile(m) {
+    if (!bolehHapus(m)) { tampilErr('Hanya pengirim atau Andi yang bisa menghapus file ini.'); return; }
+    if (!confirm('Hapus file "' + (m.fileNama || '') + '"? Pesan yang dihapus tidak bisa dikembalikan.')) return;
+    var kunci = kunciPesan(m);
+    api('hapusPesan', { room: roomAktif, nama: m.nama, oleh: namaKu(), waktu: m.waktu, teks: m.teks || '', fileNama: m.fileNama || '' }, 'POST')
+      .then(function () { toast('File dihapus'); bukaStorage(); muatPesan(); })
+      .catch(function () {
+        api('getMessages', { room: roomAktif, nama: namaKu() }).then(function (list) {
+          var masihAda = list.some(function (x) { return kunciPesan(x) === kunci; });
+          if (!masihAda) { toast('File dihapus'); bukaStorage(); muatPesan(); } else toast('Gagal menghapus file.');
+        }).catch(function () { toast('Gagal menghapus file.'); });
+      });
+  }
   function muatFoto() {
     if (!namaKu() || muatFotoJalan) return;
     muatFotoJalan = true;
@@ -2176,9 +2253,10 @@
       files.forEach(function (m, i) {
         var ikon = m.fileJenis === 'image' ? '🖼️' : (m.fileJenis === 'video' ? '🎬' : '📄');
         html += '<div class="mitem" data-i="' + i + '"><span class="mic">' + ikon + '</span>' +
-          '<span class="mname">' + esc(m.fileNama) + '<br><span style="font-size:12px;color:#667781">' + esc(m.nama) + ' · ' + esc(formatWaktu(m.waktu)) + '</span></span>' +
+          '<span class="mname" data-aksi="lihat" title="Klik untuk lihat di website">' + esc(m.fileNama) + '<br><span style="font-size:12px;color:#667781">' + esc(m.nama) + ' · ' + esc(formatWaktu(m.waktu)) + '</span></span>' +
           '<button type="button" class="makt" data-aksi="buka">Buka</button>' +
-          '<button type="button" class="makt" data-aksi="kirim">Kirim</button></div>';
+          '<button type="button" class="makt" data-aksi="kirim">Kirim</button>' +
+          (bolehHapus(m) ? '<button type="button" class="makt hapus" data-aksi="hapus">Hapus</button>' : '') + '</div>';
       });
     }
     bukaModal('📁 File di ' + roomNama + ' (' + files.length + ')', html);
@@ -2197,12 +2275,25 @@
         var item = b.closest('.mitem');
         var m = window._fileStorage[parseInt(item.getAttribute('data-i'), 10)];
         if (!m) return;
-        if (b.getAttribute('data-aksi') === 'buka') {
+        var aksi = b.getAttribute('data-aksi');
+        if (aksi === 'buka') {
           window.open(m.fileLink, '_blank', 'noopener');
+        } else if (aksi === 'hapus') {
+          hapusFile(m);
         } else {
           tutupModal();
           kirimUlangFile(m);
         }
+      });
+    });
+    // Klik nama file = pratinjau di website (tanpa pindah halaman).
+    document.querySelectorAll('#modalBody .mitem .mname').forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var item = el.closest('.mitem');
+        var m = window._fileStorage[parseInt(item.getAttribute('data-i'), 10)];
+        if (!m) return;
+        bukaPratinjauFile(m);
       });
     });
   }

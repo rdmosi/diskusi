@@ -458,6 +458,7 @@
         <button class="rh-btn" id="suaraBtn" type="button" title="Suara notifikasi: nyala">🔔 <span class="rh-lbl">Suara</span></button>
         <button class="rh-btn" id="fileBtn" type="button" title="Lihat file di room ini">📁 <span class="rh-lbl">File</span></button>
         <button class="rh-btn" id="voiceBtn" type="button" title="Masuk voice/video room ini (Jitsi, gratis) — ketuk lagi untuk mematikan suara Koda">🎙️ <span class="rh-lbl">Voice</span></button>
+        <button class="rh-btn" id="telpKodaBtn" type="button" title="Telepon Koda — bicara lewat suara, Koda menjawab di browser kamu">📞 <span class="rh-lbl">Telepon Koda</span></button>
         <button class="rh-btn" id="pilihBtn" type="button" title="Pilih beberapa pesan">☑ <span class="rh-lbl">Pilih</span></button>
         <button class="rh-btn" id="tutupDmBtn" type="button" title="Tutup chat ini" style="display:none">✕ Tutup</button>
       </div>
@@ -2647,6 +2648,7 @@
   var suaraTelpNyala = true;
   var tanyaTerakhirTelp = '';
   var jawabCepatAt = 0;
+  var balasTelpTimer = null; // watchdog: ingatkan kalau Koda belum membalas
   var kodaTerakhirDisapa = '';
   var sedangMerekam = false;
   var pengenalSuara = null;
@@ -2721,6 +2723,7 @@
       '<button type="button" id="tlVideoBtn" onclick="tombolVideo()">📹 Video</button>' +
       '<button type="button" id="tlDengarBtn" onclick="tombolDengar()">🔊 Suara: Nyala</button>' +
       '</div>' +
+      '<div style="display:flex;gap:6px;margin-top:10px"><input id="tlTeks" type="text" placeholder="Atau ketik pertanyaanmu di sini…" style="flex:1;border:1px solid #d1d7db;border-radius:999px;padding:9px 12px;font-size:14px" onkeydown="if(event.key===\'Enter\'){tombolKirimTeks();}"><button type="button" id="tlKirimBtn" onclick="tombolKirimTeks()" style="border-radius:999px;padding:9px 14px;font-size:14px;cursor:pointer;border:1px solid #00a884;background:#00a884;color:#fff">Kirim</button></div>' +
       '<div class="tl-catatan">Gratis, 0 token — suara pakai Web Speech API browser (Chrome/Edge). ' +
       (dukungSTT ? '' : 'Browser ini tidak mendukung pengenalan suara — pakai Chrome/Edge, atau ketik pertanyaanmu di chat dan sebut @Koda. ') +
       'Video Koda = avatar + suara (tanpa lip-sync).</div>' +
@@ -2755,7 +2758,17 @@
         berhentiMic();
         if (teks.trim()) prosesTanyaSuara(teks.trim());
       };
-      pengenalSuara.onerror = function () { berhentiMic(); setStatusTelp('Mic gagal mendengar — coba lagi atau ketik di chat.'); };
+      pengenalSuara.onerror = function (ev) {
+        berhentiMic();
+        var kode = (ev && ev.error) || '';
+        var pesan = 'Mic gagal mendengar — coba lagi atau ketik pertanyaanmu di bawah.';
+        if (kode === 'not-allowed' || kode === 'service-not-allowed') pesan = 'Mic ditolak browser — izinkan mic untuk situs ini (ikon gembok di address bar), lalu ketuk 🎤 lagi. Atau ketik pertanyaanmu di bawah.';
+        else if (kode === 'not-found') pesan = 'Tidak ada mic terdeteksi di perangkat ini — ketik pertanyaanmu di bawah.';
+        else if (kode === 'network') pesan = 'Pengenalan suara butuh internet — cek koneksi, lalu coba lagi. Atau ketik pertanyaanmu di bawah.';
+        else if (kode === 'no-speech') pesan = 'Tidak terdengar suara — coba bicara lebih dekat / lebih keras, lalu ketuk 🎤 lagi.';
+        else if (kode === 'aborted') pesan = 'Mic berhenti — ketuk 🎤 untuk mencoba lagi.';
+        setStatusTelp(pesan);
+      };
       pengenalSuara.onend = function () { berhentiMic(); };
       pengenalSuara.start();
       sedangMerekam = true;
@@ -2773,14 +2786,26 @@
     var b = document.getElementById('tlMicBtn');
     if (b) { b.classList.remove('merekam'); b.textContent = '🎤 Bicara'; }
   }
+  function tombolKirimTeks() {
+    var inp = document.getElementById('tlTeks');
+    if (!inp) return;
+    var teks = (inp.value || '').trim();
+    if (!teks) { setStatusTelp('Ketik dulu pertanyaanmu.'); return; }
+    inp.value = '';
+    prosesTanyaSuara(teks);
+  }
   function prosesTanyaSuara(teks) {
     tulisTranskrip('<b>Kamu:</b> ' + esc(teks));
     tanyaTerakhirTelp = normTanya(teks);
     // Kirim ke chat supaya jawaban Koda (loop 10 detik, 0 token) tampil sebagai teks di chat.
+    var terkirim = false;
     try {
       teksEl.value = '@Koda ' + teks;
       kirimBtn.click();
-    } catch (e) {}
+      terkirim = true;
+    } catch (e) { terkirim = false; }
+    if (!terkirim) { setStatusTelp('Gagal mengirim pesan — coba ketik @Koda langsung di chat.'); return; }
+    if (balasTelpTimer) { clearTimeout(balasTelpTimer); balasTelpTimer = null; }
     var cepat = cocokCepat(teks);
     if (cepat) {
       jawabCepatAt = Date.now();
@@ -2788,7 +2813,10 @@
       setStatusTelp('Menjawab dari database ilmu (0 token). Jawaban lengkap juga dibalas Koda di chat.');
       if (suaraTelpNyala) bicarakan(ringkasSuara(cepat.j));
     } else {
-      setStatusTelp('Koda sedang menjawab... (jawaban dibalas di chat, lalu dibacakan di sini)');
+      setStatusTelp('Pesan terkirim — Koda sedang menjawab… (jawaban dibalas di chat, lalu dibacakan di sini)');
+      balasTelpTimer = setTimeout(function () {
+        if (panelTeleponBuka()) setStatusTelp('Koda belum membalas setelah 25 detik — cek chat: kalau pesanmu belum ada di chat, kirim ulang atau ketik @Koda di chat.');
+      }, 25000);
     }
   }
   function dengarkanBalasanKoda(list) {
@@ -2802,12 +2830,20 @@
     if (Date.now() - jawabCepatAt < 90000) return; // sudah dijawab cepat via suara
     var teks = String(m.teks || '');
     if (!teks) return;
+    if (balasTelpTimer) { clearTimeout(balasTelpTimer); balasTelpTimer = null; }
     if (panelTeleponBuka()) tulisTranskrip('<b>Koda:</b> ' + esc(teks));
     if (suaraTelpNyala) bicarakan(ringkasSuara(teks));
     if (panelTeleponBuka()) setStatusTelp('Koda menjawab.');
   }
   function masukVoice() {
     if (!namaKu()) { tampilErr('Isi nama dulu sebelum masuk voice.'); return; }
+    // DM dengan Koda: jangan buka Jitsi — Koda tidak bisa masuk sebagai peserta
+    // suara. Pakai panel telepon (STT/TTS di browser sendiri) supaya "diangkat".
+    if (String(roomAktif || '').indexOf('dm_') === 0 && String(roomAktif || '').toLowerCase().indexOf('koda') >= 0) {
+      toast('Koda tidak bisa masuk Jitsi — pakai panel telepon ini, Koda menjawab lewat suara di browser kamu.');
+      bukaTeleponKoda();
+      return;
+    }
     if (dengarkanKoda) {
       dengarkanKoda = false;
       var b0 = document.getElementById('voiceBtn');
@@ -2821,9 +2857,9 @@
     dengarkanKoda = true;
     var b = document.getElementById('voiceBtn');
     if (b) b.classList.add('aktif');
-    toast('Voice/video room dibuka (Jitsi, gratis). Tulis @Koda di chat kalau butuh Koda — jawabannya dibacakan di sini.');
+    toast('Voice/video room dibuka (Jitsi, gratis). Koda tidak bisa masuk sebagai peserta suara — dia jawab lewat chat, dan jawabannya dibacakan di browser kamu kalau Voice aktif.');
   }
-  (function () { var vb = document.getElementById('voiceBtn'); if (vb) vb.addEventListener('click', masukVoice); })();
+  (function () { var vb = document.getElementById('voiceBtn'); if (vb) vb.addEventListener('click', masukVoice); var tb = document.getElementById('telpKodaBtn'); if (tb) tb.addEventListener('click', bukaTeleponKoda); })();
 
   function fileDiRoom() {
     var lihat = {};

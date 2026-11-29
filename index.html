@@ -345,7 +345,10 @@
     .rh-btn { padding: 6px 8px; }
     .gantifoto, .hapusfoto { padding: 3px 8px; }
     .roomheader { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
-    .rh-members { white-space: normal; overflow: visible; text-overflow: clip; }
+    /* V129: di HP, daftar anggota di header room disembunyikan — anggota hanya
+       tampil di tab Grup (grupHp), supaya tombol 💬 Grup benar-benar menutup
+       semuanya (chip + anggota) dan tidak ada daftar anggota ganda. */
+    .rh-members { display: none; }
     .sidebar { width: 100%; position: static; max-height: none; }
     .sidebar h3 .toggle { display: inline; }
     .sidebar.collapsed .onlist, .sidebar.collapsed .rooms { display: none; }
@@ -450,7 +453,7 @@
     </aside>
     <div class="maincol">
       <div class="grupHp" id="grupHp">
-        <button class="grupHp-toggle" id="grupHpToggle" type="button" onclick="toggleGrupHp()">💬 Grup <span id="grupHpPanah">▾</span></button>
+        <button class="grupHp-toggle" id="grupHpToggle" type="button" onclick="toggleGrupHp()">💬 Grup &amp; Anggota <span id="grupHpPanah">▾</span></button>
         <div class="grupHp-isi" id="grupHpIsi">
           <div class="roomsMobile" id="roomsMobile"></div>
           <div class="grupHp-anggota" id="anggotaHp"></div>

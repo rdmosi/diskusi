@@ -451,6 +451,7 @@
   var lastOnline = { orang: 0, penonton: 0 };
   var lastOnlineNames = {}; // nama lowercase yang sedang online
   var lastUsersList = []; // semua user yang dikenal (untuk daftar offline)
+  var lastOnlineList = []; // daftar online terakhir (untuk render ulang saat foto berubah)
   var lastRenderKey = '';
   var memuat = false;
   var replyTarget = null; // pesan yang sedang dibalas {nama, waktu, teks, fileNama}
@@ -732,6 +733,7 @@
   }
 
   function renderOnline(list) {
+    lastOnlineList = list || [];
     var named = list.filter(function (u) { return !u.viewer; });
     var viewers = list.filter(function (u) { return u.viewer; });
     // Koda standby lewat cron (bukan heartbeat browser), jadi tidak pernah muncul
@@ -1689,8 +1691,12 @@
       (list || []).forEach(function (f) {
         if (f.nama && f.link) fotoMap[String(f.nama).trim().toLowerCase()] = f.link;
       });
+      // Segarkan semua tempat foto tampil (atas, chat, daftar user) supaya
+      // foto baru langsung kelihatan tanpa reload.
       tulisAtasNama();
       if (lastList && lastList.length) renderPesan(lastList);
+      if (lastOnlineList && lastOnlineList.length) renderOnline(lastOnlineList);
+      if (lastUsersList && lastUsersList.length) renderUsers(lastUsersList);
     }).catch(function () {});
   }
 
@@ -2440,7 +2446,7 @@
     setTimeout(pasangTinggiChat, 500);
     berhentiInterval();
     intervalPesan = setInterval(function () { muatPesan(false); }, 3000);
-    intervalHadir = setInterval(function () { heartbeat(); muatOnline(); muatUsers(); }, 10000);
+    intervalHadir = setInterval(function () { heartbeat(); muatFoto(); muatOnline(); muatUsers(); }, 10000);
   }
 
   // Masuk pakai password — dipanggil tombol Masuk, tombol Enter, dan tombol Go di HP (V33).

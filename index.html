@@ -257,6 +257,25 @@
        discroll di dalamnya, posisi chat tidak bergerak. Di HP (<=760px)
        halaman tetap bisa discroll karena sidebar ada di bawah chat. */
     html, body { overflow: hidden; }
+    /* V82: layout PC ala WhatsApp Web/Desktop — 1 layar penuh (100vw x
+       100dvh), tanpa margin/padding/radius luar. Sidebar ~30% (min 300px,
+       max 420px), chat flex 1. Header, roomheader, #msgs, composer tetap
+       seperti sekarang, hanya nempel memenuhi layar. pasangTinggiChat()
+       tetap mengukur #msgs dari viewport, jadi tidak perlu diubah.
+       HP (<=760px) tidak disentuh — semua aturan di bawah ini hanya
+       berlaku di dalam media query min-width:761px ini. */
+    html, body { height: 100%; }
+    body { height: 100dvh; display: flex; flex-direction: column; }
+    header { flex-shrink: 0; }
+    .wrap { width: 100vw; max-width: none; margin: 0; padding: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .layout { flex: 1; min-height: 0; gap: 0; align-items: stretch; }
+    .sidebar { width: 30%; min-width: 300px; max-width: 420px; position: static; max-height: none; border: none; border-right: 1px solid #e5e7eb; border-radius: 0; }
+    .sidebar.closed { min-width: 0; max-width: none; }
+    .maincol { display: flex; flex-direction: column; min-height: 0; }
+    .roomheader { border-radius: 0; border: none; border-bottom: 1px solid #d1d7db; margin-bottom: 0; }
+    .iconpicker { border-radius: 0; border-left: none; border-right: none; margin-bottom: 0; }
+    #msgs { border: none; border-radius: 0; }
+    .composer { border: none; border-radius: 0; }
   }
   /* Scrollbar yang rapi dan selalu kelihatan (V30) — bukan default browser. */
   #msgs::-webkit-scrollbar, .sidebar::-webkit-scrollbar { width: 10px; }

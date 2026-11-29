@@ -311,7 +311,7 @@
   </div>
 </div>
 <div class="wrap">
-  <div class="atastitle"><span id="atasNama">👤</span><button id="gantiFotoBtn" type="button" class="gantifoto" title="Ganti foto profil">📷 Ganti Foto Profil</button><button id="atasToggle" class="sectoggle" type="button" title="Sembunyikan">▾</button></div>
+  <div class="atastitle"><span id="atasNama">👤</span><img id="fotoAtas" class="foto-saya" src="" alt="" style="display:none"><button id="gantiFotoBtn" type="button" class="gantifoto" title="Ganti foto profil">📷 Ganti Foto Profil</button><button id="atasToggle" class="sectoggle" type="button" title="Sembunyikan">▾</button></div>
   <input type="file" id="fotoInput" accept="image/*" style="display:none">
   <div id="atasIsi">
   <div class="namebar">
@@ -796,10 +796,10 @@
     var el = document.getElementById('atasNama');
     var nm = (namaInput.value || '').trim();
     el.innerHTML = nm ? ('👤 ' + esc(nm)) : '👤';
-    // Hasil ganti foto tampil di samping tulisan "Ganti Foto Profil".
-    var btn = document.getElementById('gantiFotoBtn');
+    // Hasil ganti foto tampil kecil di samping kiri tombol "Ganti Foto Profil".
+    var img = document.getElementById('fotoAtas');
     var foto = nm ? fotoLink(nm) : '';
-    btn.innerHTML = foto ? ('<img class="foto-saya" src="' + esc(foto) + '" alt=""> Ganti Foto Profil') : '📷 Ganti Foto Profil';
+    if (foto) { img.src = foto; img.style.display = ''; } else { img.removeAttribute('src'); img.style.display = 'none'; }
   }
   // Ganti foto profil sendiri: pilih gambar → upload → simpan ke tab Foto.
   document.getElementById('gantiFotoBtn').addEventListener('click', function () {
@@ -1523,7 +1523,13 @@
   var fotoMap = {};
   function fotoLink(nama) {
     if (!nama) return '';
-    return fotoMap[String(nama).trim().toLowerCase()] || '';
+    var link = fotoMap[String(nama).trim().toLowerCase()] || '';
+    if (!link) return '';
+    // Pakai thumbnail Drive (jauh lebih kecil/cepat) untuk avatar — link asli
+    // 2,6 MB bikin gambar telat muncul dan sempat tampak rusak.
+    var m = link.match(/uc\?export=view&id=([A-Za-z0-9_-]+)/);
+    if (m) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w200';
+    return link;
   }
   function muatFoto() {
     if (!namaKu()) return;

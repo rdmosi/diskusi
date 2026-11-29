@@ -485,6 +485,7 @@
         <button class="rh-btn" id="suaraBtn" type="button" title="Suara notifikasi: nyala">🔔 <span class="rh-lbl">Suara</span></button>
         <button class="rh-btn" id="fileBtn" type="button" title="Lihat file di room ini">📁 <span class="rh-lbl">File</span></button>
         <button class="rh-btn" id="voiceBtn" type="button" title="Masuk voice/video room ini (Jitsi, gratis) — ketuk lagi untuk mematikan suara Koda">🎙️ <span class="rh-lbl">Voice</span></button>
+        <button class="rh-btn" id="telpDmBtn" type="button" title="Telepon lawan chat (Jitsi, gratis)" style="display:none">📞 <span class="rh-lbl">Telepon</span></button>
         <button class="rh-btn" id="telpKodaBtn" type="button" title="Telepon Koda — bicara lewat suara, Koda menjawab di browser kamu">📞 <span class="rh-lbl">Telepon Koda</span></button>
         <button class="rh-btn" id="pilihBtn" type="button" title="Pilih beberapa pesan">☑ <span class="rh-lbl">Pilih</span></button>
         <button class="rh-btn" id="tutupDmBtn" type="button" title="Tutup chat ini" style="display:none">✕ Tutup</button>
@@ -1470,6 +1471,8 @@
       // Tombol Tutup: untuk DM sendiri, dan untuk Andi juga di DM yang dipantau
       // (Andi boleh menutup DM siapa pun; user biasa hanya DM-nya sendiri).
       document.getElementById('tutupDmBtn').style.display = (sayaAnggotaDM || saya === 'andi') ? '' : 'none';
+      // Tombol Telepon (V133): hanya di DM sendiri — panggil lawan chat.
+      document.getElementById('telpDmBtn').style.display = (aktif.dm && sayaAnggotaDM) ? '' : 'none';
       isiHeaderAnggota();
       isiSideClosed();
       // Ikon grup diklik langsung untuk ganti (hanya Andi, bukan DM) + picker preset ikon.
@@ -2951,7 +2954,27 @@
     if (b) b.classList.add('aktif');
     toast('Voice/video room dibuka (Jitsi, gratis). Koda tidak bisa masuk sebagai peserta suara — dia jawab lewat chat, dan jawabannya dibacakan di browser kamu kalau Voice aktif.');
   }
-  (function () { var vb = document.getElementById('voiceBtn'); if (vb) vb.addEventListener('click', masukVoice); var tb = document.getElementById('telpKodaBtn'); if (tb) tb.addEventListener('click', bukaTeleponKoda); })();
+  // V133: telepon lawan chat di DM (Jitsi gratis, 0 token).
+  // Lawan Koda -> panel telepon V123 (bot tidak bisa masuk Jitsi).
+  // Lawan manusia: cek online dulu — offline = jangan buka Jitsi, hanya beri tahu.
+  function telponDm() {
+    if (!namaKu()) { tampilErr('Isi nama dulu sebelum menelepon.'); return; }
+    var aktif = rooms.filter(function (r) { return r.id === roomAktif; })[0];
+    if (!aktif || !aktif.dm) return;
+    var sayaL = namaKu().toLowerCase();
+    var lawan = (aktif.anggota || []).filter(function (nm) { return nm.toLowerCase() !== sayaL; })[0];
+    if (!lawan) { toast('Tidak bisa menentukan lawan chat.'); return; }
+    if (lawan.toLowerCase() === 'koda') { bukaTeleponKoda(); return; }
+    if (!lastOnlineNames[lawan.toLowerCase()]) {
+      toast(lawan + ' sedang offline — tidak bisa ditelepon sekarang.');
+      return;
+    }
+    var urlJitsi = 'https://meet.jit.si/RuangDiskusi-' + encodeURIComponent(roomAktif);
+    api('sendMessage', { room: roomAktif, nama: namaKu(), teks: '📞 ' + namaKu() + ' menelepon — gabung di sini: ' + urlJitsi }, 'POST').catch(function () {});
+    window.open(urlJitsi + '#userInfo.displayName="' + encodeURIComponent(namaKu()) + '"', '_blank');
+    toast('Memanggil ' + lawan + '… — tautan panggilan sudah dikirim ke chat, tunggu ' + lawan + ' bergabung.');
+  }
+  (function () { var vb = document.getElementById('voiceBtn'); if (vb) vb.addEventListener('click', masukVoice); var tb = document.getElementById('telpKodaBtn'); if (tb) tb.addEventListener('click', bukaTeleponKoda); var td = document.getElementById('telpDmBtn'); if (td) td.addEventListener('click', telponDm); })();
 
   function fileDiRoom() {
     var lihat = {};

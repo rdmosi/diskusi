@@ -978,9 +978,11 @@
       el.textContent = aktif.privat ? 'Anggota: —' : 'Room publik — semua orang bisa lihat dan ikut ngobrol.';
       return;
     }
+    // V85: labelSaya() JANGAN di-esc() lagi — nama di dalamnya sudah di-esc(),
+    // span (saya) harus jadi HTML beneran, bukan teks mentah.
     el.innerHTML = 'Anggota: ' + names.map(function (nm) {
       var on = !!lastOnlineNames[nm.toLowerCase()];
-      return '<span class="mline"><span class="gdot' + (on ? '' : ' off') + '"></span>' + esc(labelSaya(nm)) + '</span>';
+      return '<span class="mline"><span class="gdot' + (on ? '' : ' off') + '"></span>' + labelSaya(nm) + '</span>';
     }).join(' ');
   }
 

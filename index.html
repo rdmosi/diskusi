@@ -34,13 +34,9 @@
   .room .rname { display: flex; align-items: center; gap: 6px; }
   .room .rcount { background: rgba(0,0,0,.12); border-radius: 999px; padding: 1px 7px; font-size: 12px; margin-left: auto; flex-shrink: 0; }
   .room.active .rcount { background: rgba(255,255,255,.25); }
-  .room .rmembers { font-size: 12px; color: #6b7280; display: flex; flex-direction: column; gap: 2px; }
-  .room.active .rmembers { color: rgba(255,255,255,.75); }
-  .rmembers .mline { display: flex; align-items: center; }
-  .rmembers .gdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #059669; margin-right: 5px; flex-shrink: 0; }
-  .rmembers .gdot.off { background: #9ca3af; }
-  .rmembers .og { color: #9ca3af; font-size: 11px; }
-  .room.active .rmembers .og { color: rgba(255,255,255,.6); }
+  .rh-members .mline { display: inline-flex; align-items: center; }
+  .rh-members .gdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #059669; margin-right: 4px; flex-shrink: 0; }
+  .rh-members .gdot.off { background: #9ca3af; }
   .sectoggle { background: none; border: none; font-size: 14px; cursor: pointer; color: #6b7280; padding: 2px 6px; }
   .onlist.hidden, .rooms.hidden { display: none; }
   #atasIsi.hidden { display: none; }
@@ -243,7 +239,6 @@
     .roomsMobile { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
     .roomsMobile .room { flex: 0 0 auto; flex-direction: row; padding: 6px 12px; border-radius: 999px; font-size: 13px; }
     .roomsMobile .room .rcount { margin-left: 4px; }
-    .roomsMobile .rmembers { display: none; }
     .sidebar.closed { width: 48px; }
     #msgs { height: calc(100dvh - 330px); min-height: 340px; }
     .namebar input, .composer textarea { font-size: 16px; }
@@ -687,7 +682,7 @@
     // Koda standby lewat cron (bukan heartbeat browser), jadi tidak pernah muncul
     // di daftar online — padahal Koda selalu standby. Tampilkan Koda paling atas
     // sebagai online supaya statusnya kelihatan (juga bikin titik Koda hijau di
-    // "Online Grup" tiap grup).
+    // bar atas chat, di samping nama anggota).
     if (!named.some(function (u) { return u.nama.toLowerCase() === 'koda'; })) {
       named.unshift({ nama: 'Koda', viewer: false, warna: '#111827' });
     }
@@ -706,7 +701,7 @@
     lastOnlineNames = {};
     named.forEach(function (u) { lastOnlineNames[u.nama.toLowerCase()] = true; });
     renderOffline();
-    renderGroupMembers();
+    isiHeaderAnggota();
     updateStatus();
   }
 
@@ -833,7 +828,7 @@
         var lawanDM = (r.anggota || []).filter(function (nm) { return nm.toLowerCase() !== saya; })[0];
         if (lawanDM) { namaTampil = lawanDM; ikonTampil = '👤'; }
       }
-      b.innerHTML = '<span class="rname">' + esc(ikonTampil + ' ' + namaTampil + (r.privat && !r.dm ? ' 🔒' : '')) + (r.privat && !r.dm && jmlAnggota ? ' <span class="rcount">' + jmlAnggota + '</span>' : '') + '</span><span class="rmembers" data-room="' + esc(r.id) + '"></span>';
+      b.innerHTML = '<span class="rname">' + esc(ikonTampil + ' ' + namaTampil) + (r.privat && !r.dm && jmlAnggota ? ' <span class="rcount">' + jmlAnggota + '</span>' : '') + '</span>';
       b.title = r.dm ? ('Obrolan individu dengan ' + namaTampil) : (r.privat ? ('Anggota: ' + (r.anggota || []).join(', ')) : 'Room publik — semua orang bisa lihat');
       b.onclick = function () {
         roomAktif = r.id;
@@ -911,7 +906,7 @@
       // Chip pindah room khusus HP (di atas chat, bisa di-scroll ke samping).
       var chip = document.createElement('button');
       chip.className = 'room' + (r.id === roomAktif ? ' active' : '');
-      chip.innerHTML = '<span class="rname">' + esc(ikonTampil + ' ' + namaTampil + (r.privat && !r.dm ? ' 🔒' : '')) + (r.privat && !r.dm && jmlAnggota ? ' <span class="rcount">' + jmlAnggota + '</span>' : '') + '</span><span class="rmembers" data-room="' + esc(r.id) + '"></span>';
+      chip.innerHTML = '<span class="rname">' + esc(ikonTampil + ' ' + namaTampil) + (r.privat && !r.dm && jmlAnggota ? ' <span class="rcount">' + jmlAnggota + '</span>' : '') + '</span>';
       chip.onclick = b.onclick;
       roomsMobileEl.appendChild(chip);
     });
@@ -925,11 +920,7 @@
       }
       document.getElementById('rhAvatar').textContent = ikonHeader;
       document.getElementById('rhName').textContent = namaHeader + (aktif.privat && !aktif.dm ? ' 🔒' : '');
-      document.getElementById('rhMembers').textContent = aktif.dm
-        ? ('Obrolan individu — hanya kamu dan ' + namaHeader + '.')
-        : (aktif.privat
-          ? ('Anggota: ' + ((aktif.anggota || []).join(', ') || '—'))
-          : 'Room publik — semua orang bisa lihat dan ikut ngobrol.');
+      isiHeaderAnggota();
       // Ikon grup diklik langsung untuk ganti (hanya Andi, bukan DM) + picker preset ikon.
       var avatarEl = document.getElementById('rhAvatar');
       var bisaIkon = (saya === 'andi' && !aktif.dm);
@@ -957,7 +948,6 @@
         pk.classList.add('open');
       } : null;
     }
-    renderGroupMembers();
     // Form buat grup baru (hanya Andi) — isi nama langsung di sini, pilih privat/publik lewat dropdown di kanan.
     // Form ini selalu di bawah semua grup (termasuk grup yang baru dibuat).
     if (saya === 'andi') {
@@ -988,26 +978,29 @@
     }
   }
 
-  // "Online Grup": anggota grup yang AKTIF ditampilkan susun ke bawah
-  // (satu baris per anggota, titik hijau = online, abu-abu = offline).
-  // Grup lain tertutup — pindah grup = yang lama tutup otomatis, yang baru kebuka.
-  // Berlaku untuk grup lama maupun baru, karena diisi dari data room + data online terbaru.
-  function renderGroupMembers() {
-    if (!roomsSaatIni.length) return;
-    var semuaUser = lastUsersList.map(function (u) { return u.nama; });
-    document.querySelectorAll('.rmembers').forEach(function (el) {
-      var rid = el.getAttribute('data-room');
-      var r = roomsSaatIni.filter(function (x) { return x.id === rid; })[0];
-      if (!r || r.id !== roomAktif) { el.innerHTML = ''; return; }
-      var names = r.privat ? (r.anggota || []) : semuaUser;
-      if (!names.length) { el.innerHTML = ''; return; }
-      var html = '<span class="og">' + (r.dm ? 'Online' : 'Online Grup') + '</span>';
-      html += names.map(function (nm) {
-        var on = !!lastOnlineNames[nm.toLowerCase()];
-        return '<span class="mline"><span class="gdot' + (on ? '' : ' off') + '"></span>' + labelSaya(nm) + '</span>';
-      }).join('');
-      el.innerHTML = html;
-    });
+  // Anggota + status online di bar atas chat (rhMembers): tiap nama dapat titik
+  // hijau (online) / abu-abu (offline) di sampingnya. Dipanggil saat ganti room,
+  // saat daftar user berubah, dan saat status online berubah.
+  function isiHeaderAnggota() {
+    var el = document.getElementById('rhMembers');
+    if (!el) return;
+    var aktif = roomsSaatIni.filter(function (r) { return r.id === roomAktif; })[0];
+    if (!aktif) return;
+    var saya = namaInput.value.trim().toLowerCase();
+    if (aktif.dm) {
+      var lawanH = (aktif.anggota || []).filter(function (nm) { return nm.toLowerCase() !== saya; })[0];
+      el.textContent = 'Obrolan individu — hanya kamu dan ' + (lawanH || '') + '.';
+      return;
+    }
+    var names = aktif.privat ? (aktif.anggota || []) : lastUsersList.map(function (u) { return u.nama; });
+    if (!names.length) {
+      el.textContent = aktif.privat ? 'Anggota: —' : 'Room publik — semua orang bisa lihat dan ikut ngobrol.';
+      return;
+    }
+    el.innerHTML = 'Anggota: ' + names.map(function (nm) {
+      var on = !!lastOnlineNames[nm.toLowerCase()];
+      return '<span class="mline"><span class="gdot' + (on ? '' : ' off') + '"></span>' + esc(labelSaya(nm)) + '</span>';
+    }).join(' ');
   }
 
   function muatRuang() {
@@ -1025,12 +1018,8 @@
     document.getElementById('usersTitle').textContent = '👥 Semua User (' + list.length + ')';
     lastUsersList = list;
     renderOffline();
-    renderGroupMembers();
+    isiHeaderAnggota();
     var room = roomsSaatIni.filter(function (r) { return r.id === roomAktif; })[0];
-    // Header grup: kalau room-nya publik, anggotanya = semua user yang dikenal.
-    if (room && !room.privat && list.length) {
-      document.getElementById('rhMembers').textContent = 'Anggota: ' + list.map(function (u) { return u.nama + (u.nama.trim().toLowerCase() === saya ? ' (saya)' : ''); }).join(', ');
-    }
     var privat = !!(room && room.privat);
     var saya = namaInput.value.trim().toLowerCase();
     var bolehKelola = (saya === 'andi');

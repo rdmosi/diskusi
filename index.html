@@ -1390,9 +1390,12 @@
       var huruf = ((m.nama || 'T').trim().charAt(0) || 'T').toUpperCase();
       html += '<div class="msg' + (m.pending ? ' pending' : '') + (saya ? ' saya' : '') + (modePilih && !m.pending ? ' pilih' : '') + (terpilih[idx] ? ' terpilih' : '') + '" data-i="' + idx + '">';
       if (modePilih && !m.pending) html += '<input type="checkbox" class="pilihbox" tabindex="-1"' + (terpilih[idx] ? ' checked' : '') + '>';
+      var foto = fotoLink(m.nama);
       if (!saya) {
-        var foto = fotoLink(m.nama);
         html += foto ? '<div class="avatar"><img src="' + esc(foto) + '" alt=""></div>' : '<div class="avatar" style="background:' + esc(warna) + '">' + esc(huruf) + '</div>';
+      } else if (foto) {
+        // Pesan sendiri: tampilkan foto profil kalau ada, supaya hasil ganti foto kelihatan di kolom chat.
+        html += '<div class="avatar"><img src="' + esc(foto) + '" alt=""></div>';
       }
       html += '<div class="bubble"><div class="meta"><b' + (saya ? '' : ' class="nmklik" data-nama="' + esc(m.nama) + '" title="Klik untuk kirim DM ke ' + esc(m.nama) + '"') + ' style="color:' + esc(terangWarna(warna)) + '">' + esc(m.nama) + '</b>' + (bintangSet[kunciPesan(m)] ? ' <span title="Berbintang">⭐</span>' : '') + '</div>';
       if (m.balas) {

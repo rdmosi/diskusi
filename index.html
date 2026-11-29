@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Ruang Diskusi</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<!-- V133: bisa "Add to Home Screen" di HP (semua OS) — manifest + ikon + mode aplikasi. -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e40af">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ruang Diskusi">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f3f4f6; color: #111827; padding-bottom: 0; }
@@ -1872,6 +1880,13 @@
   // V132: pindah panel anggota saat lebar layar berubah (HP <-> desktop).
   window.addEventListener('resize', pindahPanelAnggota);
   pindahPanelAnggota();
+  // V133: daftarkan service worker supaya situs bisa "Add to Home Screen" /
+  // install sebagai aplikasi di Android (iOS pakai apple-touch-icon di atas).
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* abaikan */ });
+    });
+  }
   // Scroll halaman apa pun (termasuk posisi scroll lama yang dikembalikan
   // browser saat refresh) langsung mengukur ulang — composer tetap mentok.
   var scrollRaf = 0;
@@ -2959,7 +2974,7 @@
   // Lawan manusia: cek online dulu — offline = jangan buka Jitsi, hanya beri tahu.
   function telponDm() {
     if (!namaKu()) { tampilErr('Isi nama dulu sebelum menelepon.'); return; }
-    var aktif = rooms.filter(function (r) { return r.id === roomAktif; })[0];
+    var aktif = roomsSaatIni.filter(function (r) { return r.id === roomAktif; })[0];
     if (!aktif || !aktif.dm) return;
     var sayaL = namaKu().toLowerCase();
     var lawan = (aktif.anggota || []).filter(function (nm) { return nm.toLowerCase() !== sayaL; })[0];

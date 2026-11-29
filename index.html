@@ -126,6 +126,14 @@
   .dmbtn:disabled { opacity: .4; cursor: default; }
   .onuser .uname { flex: 1; min-width: 0; }
   .uphoto { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; }
+  .foto-saya, .msg .avatar, .uphoto { cursor: pointer; }
+  /* Penampil foto profil besar (V104) — klik foto di mana saja. */
+  .fotomodal { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.8); padding: 16px; }
+  .fotomodal.hidden { display: none; }
+  .fotomodal-box { position: relative; max-width: 92vw; text-align: center; }
+  .fotomodal-box img { max-width: 92vw; max-height: 82vh; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.5); display: block; }
+  .fotomodal-nama { color: #fff; font-size: 16px; font-weight: 600; margin-top: 12px; }
+  .fotomodal-x { position: absolute; top: -14px; right: -14px; width: 34px; height: 34px; border-radius: 50%; border: none; background: #fff; color: #111827; font-size: 16px; line-height: 1; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
   .sideclosed { display: none; }
   .sidebar.closed .sideclosed { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 10px; overflow-y: auto; max-height: calc(100vh - 120px); padding-bottom: 4px; }
   .sideclosed .sc-item { width: 36px; height: 36px; border: 1px solid #e5e7eb; background: #fff; border-radius: 10px; font-size: 18px; line-height: 1; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -314,7 +322,7 @@
   </div>
 </div>
 <div class="wrap">
-  <div class="atastitle"><span id="atasNama">👤</span><img id="fotoAtas" class="foto-saya" src="" alt="" style="display:none"><button id="gantiFotoBtn" type="button" class="gantifoto" title="Ganti foto profil">📷 Ganti Foto Profil</button><button id="atasToggle" class="sectoggle" type="button" title="Sembunyikan">▾</button></div>
+  <div class="atastitle"><span id="atasNama">👤</span><img id="fotoAtas" class="foto-saya" src="" alt="" style="display:none" onclick="bukaFotoModal(namaKu())" title="Klik untuk lihat foto profil"><button id="gantiFotoBtn" type="button" class="gantifoto" title="Ganti foto profil">📷 Ganti Foto Profil</button><button id="atasToggle" class="sectoggle" type="button" title="Sembunyikan">▾</button></div>
   <input type="file" id="fotoInput" accept="image/*" style="display:none">
   <div id="atasIsi">
   <div class="namebar">
@@ -404,6 +412,15 @@
   <div class="pmenu" id="pmenu" style="display:none"></div>
   <div class="toast" id="toast"></div>
 
+  <!-- Penampil foto profil besar (V104): klik foto di mana saja. -->
+  <div id="fotoModal" class="fotomodal hidden" onclick="tutupFotoModal()">
+    <div class="fotomodal-box" onclick="event.stopPropagation()">
+      <button class="fotomodal-x" type="button" onclick="tutupFotoModal()" title="Tutup">✕</button>
+      <img id="fotoModalImg" src="" alt="">
+      <div id="fotoModalNama" class="fotomodal-nama"></div>
+    </div>
+  </div>
+
 <script>
   // Backend: Google Apps Script (Web App, Execute as Me, Anyone).
   // Data pesan di Google Sheet, file di folder Google Drive.
@@ -488,6 +505,16 @@
     var nm = t.getAttribute('data-nama');
     if (!nm || nm.toLowerCase() === (namaInput.value || '').trim().toLowerCase()) return;
     bukaDM(nm, null);
+  });
+  // Klik foto profil di mana saja (avatar chat, kotak foto di daftar user)
+  // → tampilkan foto besar. Pakai data-foto supaya nama aman dari tanda kutip.
+  document.addEventListener('click', function (e) {
+    var t = (e.target && e.target.closest) ? e.target.closest('[data-foto]') : null;
+    if (!t) return;
+    bukaFotoModal(t.getAttribute('data-foto'));
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') tutupFotoModal();
   });
   var replybarEl = document.getElementById('replybar');
   var replybarTextEl = document.getElementById('replybarText');
@@ -1410,10 +1437,10 @@
       if (modePilih && !m.pending) html += '<input type="checkbox" class="pilihbox" tabindex="-1"' + (terpilih[idx] ? ' checked' : '') + '>';
       var foto = fotoLink(m.nama);
       if (!saya) {
-        html += foto ? '<div class="avatar"><img src="' + esc(foto) + '" alt=""></div>' : '<div class="avatar" style="background:' + esc(warna) + '">' + esc(huruf) + '</div>';
+        html += foto ? '<div class="avatar" data-foto="' + esc(m.nama) + '" title="Klik untuk lihat foto profil"><img src="' + esc(foto) + '" alt=""></div>' : '<div class="avatar" data-foto="' + esc(m.nama) + '" title="Klik untuk lihat foto profil" style="background:' + esc(warna) + '">' + esc(huruf) + '</div>';
       } else if (foto) {
         // Pesan sendiri: tampilkan foto profil kalau ada, supaya hasil ganti foto kelihatan di kolom chat.
-        html += '<div class="avatar"><img src="' + esc(foto) + '" alt=""></div>';
+        html += '<div class="avatar" data-foto="' + esc(m.nama) + '" title="Klik untuk lihat foto profil"><img src="' + esc(foto) + '" alt=""></div>';
       }
       html += '<div class="bubble"><div class="meta"><b' + (saya ? '' : ' class="nmklik" data-nama="' + esc(m.nama) + '" title="Klik untuk kirim DM ke ' + esc(m.nama) + '"') + ' style="color:' + esc(terangWarna(warna)) + '">' + esc(m.nama) + '</b>' + (bintangSet[kunciPesan(m)] ? ' <span title="Berbintang">⭐</span>' : '') + '</div>';
       if (m.balas) {
@@ -1554,8 +1581,28 @@
   function fotoKecil(nama, warna) {
     var f = fotoLink(nama);
     var huruf = ((nama || 'T').trim().charAt(0) || 'T').toUpperCase();
-    if (f) return '<img class="uphoto" src="' + esc(f) + '" alt="">';
-    return '<span class="uphoto" style="background:' + esc(warna || '#6b7280') + '">' + esc(huruf) + '</span>';
+    if (f) return '<img class="uphoto" src="' + esc(f) + '" alt="" data-foto="' + esc(nama) + '" title="Klik untuk lihat foto profil">';
+    return '<span class="uphoto" style="background:' + esc(warna || '#6b7280') + '" data-foto="' + esc(nama) + '" title="Klik untuk lihat foto profil">' + esc(huruf) + '</span>';
+  }
+  // Foto profil ukuran besar untuk penampil (thumbnail w800 — cukup besar tapi tetap cepat).
+  function fotoBesar(nama) {
+    if (!nama) return '';
+    var link = fotoMap[String(nama).trim().toLowerCase()] || '';
+    if (!link) return '';
+    var m = link.match(/uc\?export=view&id=([A-Za-z0-9_-]+)/);
+    if (m) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800';
+    return link;
+  }
+  function bukaFotoModal(nama) {
+    var besar = fotoBesar(nama);
+    if (!besar) { tampilErr('User ini belum pasang foto profil.'); return; }
+    document.getElementById('fotoModalImg').src = besar;
+    document.getElementById('fotoModalNama').textContent = nama;
+    document.getElementById('fotoModal').classList.remove('hidden');
+  }
+  function tutupFotoModal() {
+    document.getElementById('fotoModal').classList.add('hidden');
+    document.getElementById('fotoModalImg').src = '';
   }
   function muatFoto() {
     if (!namaKu()) return;

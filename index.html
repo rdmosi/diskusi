@@ -228,7 +228,7 @@
   .mitem .mmeta { font-size: 12px; color: #667781; white-space: nowrap; }
   .mitem .makt { flex-shrink: 0; color: #00a884; font-size: 13px; font-weight: 600; background: none; border: none; cursor: pointer; padding: 4px 6px; }
   .msearch { width: 100%; box-sizing: border-box; border: 1px solid #d1d7db; border-radius: 10px; padding: 9px 12px; font-size: 14px; margin-bottom: 8px; }
-  /* Tombol PapaBot (V120): hanya untuk Andi, posisi tetap di kanan bawah di atas composer. */
+  /* Tombol PapaBot (V122): hanya untuk Andi, posisi tetap di kanan bawah di atas composer. */
   .papabtn { position: fixed; right: 16px; bottom: 96px; z-index: 150; background: #7c3aed; color: #fff; border: none; border-radius: 999px; padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
   .papabtn:hover { background: #6d28d9; }
   .papa-label { font-size: 13px; color: #667781; margin: 10px 0 4px; font-weight: 600; }
@@ -248,6 +248,22 @@
   .papa-bot .pb-aksi button { background: #fff; border: 1px solid #d1d7db; border-radius: 8px; padding: 5px 9px; font-size: 12px; cursor: pointer; color: #111b21; }
   .papa-bot .pb-aksi button.danger { color: #dc2626; }
   .papa-note { font-size: 12px; color: #667781; margin: 4px 0 10px; }
+  /* Telp + video Koda (V123): 0 token — STT/TTS Web Speech API browser + Jitsi gratis. */
+  .telpbtn { background: #fff; border: 1px solid #d1d7db; border-radius: 50%; width: 26px; height: 26px; padding: 0; font-size: 13px; cursor: pointer; flex-shrink: 0; }
+  .telpbtn:hover { background: #e9edef; }
+  .telpon { text-align: center; }
+  .telpon .tl-avatar { width: 96px; height: 96px; border-radius: 50%; margin: 6px auto; background: #111827; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 44px; overflow: hidden; flex-shrink: 0; }
+  .telpon .tl-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .telpon.video .tl-avatar { width: 100%; max-width: 320px; height: 180px; border-radius: 14px; font-size: 64px; }
+  .telpon .tl-nama { font-weight: 700; font-size: 16px; color: #111b21; }
+  .telpon .tl-status { font-size: 13px; color: #667781; margin: 2px 0 10px; min-height: 18px; }
+  .telpon .tl-transkrip { text-align: left; background: #f0f2f5; border-radius: 10px; padding: 10px 12px; font-size: 14px; min-height: 60px; max-height: 180px; overflow-y: auto; margin-bottom: 10px; }
+  .telpon .tl-tombol { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .telpon .tl-tombol button { border-radius: 999px; padding: 10px 16px; font-size: 14px; cursor: pointer; border: 1px solid #d1d7db; background: #fff; color: #111b21; }
+  .telpon .tl-mic { background: #00a884 !important; color: #fff !important; border-color: #00a884 !important; }
+  .telpon .tl-mic.merekam { background: #dc2626 !important; border-color: #dc2626 !important; animation: tl-kedip 1s infinite; }
+  @keyframes tl-kedip { 50% { opacity: .55; } }
+  .telpon .tl-catatan { font-size: 12px; color: #667781; margin-top: 8px; }
   .pmenu { position: fixed; z-index: 210; background: #fff; border: 1px solid #d1d7db; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.18); padding: 4px; min-width: 180px; }
   .pmenu button { display: block; width: 100%; text-align: left; background: none; border: none; padding: 9px 12px; font-size: 14px; color: #111b21; border-radius: 6px; cursor: pointer; }
   .pmenu button:hover { background: #f0f2f5; }
@@ -419,6 +435,7 @@
         <button class="rh-btn" id="bintangBtn" type="button" title="Pesan berbintang di room ini">⭐ <span class="rh-lbl">Berbintang</span></button>
         <button class="rh-btn" id="suaraBtn" type="button" title="Suara notifikasi: nyala">🔔 <span class="rh-lbl">Suara</span></button>
         <button class="rh-btn" id="fileBtn" type="button" title="Lihat file di room ini">📁 <span class="rh-lbl">File</span></button>
+        <button class="rh-btn" id="voiceBtn" type="button" title="Masuk voice/video room ini (Jitsi, gratis) — ketuk lagi untuk mematikan suara Koda">🎙️ <span class="rh-lbl">Voice</span></button>
         <button class="rh-btn" id="pilihBtn" type="button" title="Pilih beberapa pesan">☑ <span class="rh-lbl">Pilih</span></button>
         <button class="rh-btn" id="tutupDmBtn" type="button" title="Tutup chat ini" style="display:none">✕ Tutup</button>
       </div>
@@ -458,7 +475,7 @@
 </div>
 
   <div class="modal" id="modal"><div class="modalcard"><h3 id="modalTitle"></h3><div class="mbody" id="modalBody"></div><button class="mclose rh-btn" id="modalClose" type="button">Tutup</button></div></div>
-  <!-- Tombol PapaBot (V120): hanya tampil untuk Andi (master web). -->
+  <!-- Tombol PapaBot (V122): hanya tampil untuk Andi (master web). -->
   <button id="papaBtn" class="papabtn" type="button" title="Panggil PapaBot — buat & kelola bot" style="display:none" onclick="bukaPapaBot()">👴 PapaBot</button>
   <div class="pmenu" id="pmenu" style="display:none"></div>
   <div class="toast" id="toast"></div>
@@ -677,7 +694,7 @@
     teksEl.disabled = !adaNama;
     teksEl.placeholder = adaNama ? 'Tulis pesan...' : 'Isi nama dulu di atas ya...';
     tulisAtasNama();
-    aturPapaBtn(); // tombol PapaBot hanya untuk Andi (V120)
+    aturPapaBtn(); // tombol PapaBot hanya untuk Andi (V122)
   }
   document.getElementById('renameBtn').addEventListener('click', function () {
     namaInput.disabled = false;
@@ -890,7 +907,8 @@
       var w = u.warna || '#111827';
       var bisaDM = u.nama.toLowerCase() !== saya;
       html += '<div class="onuser"><span class="dot" style="background:' + esc(w) + '"></span>' + fotoKecil(u.nama, w) + '<span class="uname" style="color:' + esc(w) + '">' + labelSaya(u.nama) + '</span>' +
-        (bisaDM ? '<button class="dmbtn" data-dm="' + esc(u.nama) + '" title="Chat individu dengan ' + esc(u.nama) + '">💬</button>' : '') + '</div>';
+        (bisaDM ? '<button class="dmbtn" data-dm="' + esc(u.nama) + '" title="Chat individu dengan ' + esc(u.nama) + '">💬</button>' : '') +
+        (u.nama.toLowerCase() === 'koda' ? '<button class="telpbtn" type="button" title="Telepon Koda (suara)">📞</button>' : '') + '</div>';
     });
     if (!html) html = '<div class="onempty">Belum ada yang online.</div>';
     document.getElementById('onlist').innerHTML = html;
@@ -920,6 +938,9 @@
     }
     document.getElementById('onlist').querySelectorAll('.dmbtn').forEach(function (b) {
       b.onclick = function () { bukaDM(b.getAttribute('data-dm'), b); };
+    });
+    document.getElementById('onlist').querySelectorAll('.telpbtn').forEach(function (b) {
+      b.onclick = function () { bukaTeleponKoda(); };
     });
     lastOnlineNames = {};
     named.forEach(function (u) { lastOnlineNames[u.nama.toLowerCase()] = true; });
@@ -2256,7 +2277,7 @@
     document.getElementById('modal').classList.remove('open');
   }
 
-  // ----- PapaBot (V120): tombol panggil PapaBot, khusus Andi -----
+  // ----- PapaBot (V122): tombol panggil PapaBot, khusus Andi -----
   // Website tidak bisa memanggil papabot.py langsung — buatBot hanya menulis
   // antrean ke backend, sync lokal (tiap 10 detik) yang menjalankan PapaBot
   // lalu menulis token + kunci kembali. Token/kunci HANYA tampil di modal ini.
@@ -2394,6 +2415,370 @@
     }).catch(function (e) { tampilErr(e.message); });
   }
   aturPapaBtn();
+  // ----- Telp + video Koda (V123): 0 token Muse -----
+  // STT/TTS pakai Web Speech API browser (gratis, Chrome/Edge), voice/video
+  // grup pakai Jitsi (gratis). Jawaban cepat di bawah ini salinan dari database
+  // ilmu Koda (koda-knowledge.json) untuk pertanyaan yang paling sering ditanya —
+  // jawaban lengkapnya tetap dibalas Koda di chat lewat loop 10 detik (0 token).
+  var KODA_CEPAT = [
+ {
+  "id": "jadwal-posting",
+  "k": [
+   "jam posting",
+   "jadwal",
+   "slot",
+   "rilis",
+   "jam berapa",
+   "posting hari ini",
+   "jadwal hari ini"
+  ],
+  "j": "Jadwal posting video itu TETAP, dijadikan database: trial 4 video sehari, mulai 29 November: jam 09:00, 13:00, 16:00, dan 19:00 WIB. Tiap slot tayang di YouTube, Facebook Reels, dan Instagram Reels. KECUALI TikTok: TikTok TERGANTUNG Andi — jadwal TikTok tidak tetap, jangan diasumsikan ikut slot di atas, jangan umumkan upload TikTok duluan. Kalau ditanya soal TikTok, jawab: jadwal TikTok tergantung Andi, tanya Andi dulu. Habis trial, Andi yang putuskan lanjut 4 sehari atau balik ke 3 sehari. Produksi video baru lagi dijeda dulu sampai Andi bilang lanjut — jadi jadwal ke depan nunggu keputusan Andi."
+ },
+ {
+  "id": "stok-video",
+  "k": [
+   "stok",
+   "stok video",
+   "siapa yang buat",
+   "repost",
+   "video baru",
+   "tim orco"
+  ],
+  "j": "Video dibuat sama 4 tim produksi — Tim Orco, Tim Mitsuki, Tim DP, dan Tim KP — lalu dikumpulkan di folder Drive 'Video'. Koda yang ambil dan upload ke 4 platform. Dua larangan: jangan pernah posting ulang video yang sudah tayang, dan jangan buat ulang topik yang sudah ada — Hiu, Gurita, Madu, Overthinking, Menguap, Lupa mimpi, Stoik, Bau hujan, Mario, Kucing laptop, Lagu sedih. Sebelum bikin topik baru, cek dulu registry judul video. Produksi video baru lagi dijeda sampai Andi bilang lanjut."
+ },
+ {
+  "id": "rumus-caption",
+  "k": [
+   "caption",
+   "rumus caption",
+   "caption fb",
+   "deskripsi",
+   "cara caption",
+   "poles caption",
+   "rumus caption v2",
+   "jangan ulang teks gambar",
+   "pertanyaan pilihan jawaban"
+  ],
+  "j": "Rumus caption final v2 (diperbarui 29 Nov 2026 dari uji 3 AI): Hook FRESH → cerita relate / emosi → pertanyaan penutup SPESIFIK + PILIHAN jawaban → ajakan follow halus satu kalimat. Hook di 2 baris pertama JANGAN mengulang teks yang sudah ada di gambar — baris paling berharga itu harus kasih info baru. Pertanyaan penutup harus gampang dijawab, kasih pilihan contoh: 'Bagian tubuh mana nih yang paling sering jadi sasaran serangan bocil kamu di rumah? Mata, jidat, atau... yang lain?' — jangan suruh 'ceritakan di komentar', itu usaha besar, orang malas ngetik panjang. Ajakan follow WAJIB ada, contoh: 'Follow Mosi Bercerita, besok ada fakta yang lebih relate lagi.' Hindari frasa bermakna ganda / konotasi lain, contoh 'serangan fajar' (konotasi politik uang di Indonesia) dan 'si kecil mendarat' (ambigu, terbaca bocilnya yang mendarat). Tanpa hashtag yang tidak nambah apa-apa, tanpa minta like/share terang-terangan. Spasi / pacing ramah HP, transisi komedi ke hangat mulus."
+ },
+ {
+  "id": "cara-hook",
+  "k": [
+   "hook",
+   "bikin hook",
+   "cara bikin hook",
+   "hook bagus",
+   "hook caption"
+  ],
+  "j": "Hook itu satu kalimat yang bikin orang berhenti scroll dalam 3 detik pertama. Rumusnya: pernyataan mengejutkan + angka. Contoh: 'Hiu sudah ada SEBELUM pohon?!' atau 'BUKAN MANJA! DIA NYURI PANASMU!'. Hook harus bisa berdiri sendiri sebagai judul. Buat foto, hook-nya ada di 2 baris pertama caption DAN di gambarnya sendiri. Kalau video atau postinganmu nggak bikin orang berhenti scroll dalam 3 detik, buang hook-nya dan tulis ulang. ATURAN BARU dari uji 3 AI 29 Nov 2026: hook JANGAN mengulang teks di gambar. Kalau gambar sudah tulis 'Sakit tapi tak berdarah', caption jangan mulai dengan kalimat yang sama — kasih info baru."
+ },
+ {
+  "id": "aturan-tiktok",
+  "k": [
+   "tiktok",
+   "tiktok studio",
+   "jadwal tiktok",
+   "upload tiktok",
+   "laptop"
+  ],
+  "j": "TikTok kita @mosicerita. Video dijadwalkan dari Chrome laptop lewat TikTok Studio — bukan dari browser cloud. Aturan paling penting: SEBELUM login, cek dulu IP laptop, harus Indonesia. Kalau IP-nya Amerika, tunda — jangan login, jangan upload — dan kabari Andi lewat WhatsApp. Login TikTok-nya lewat Google. Caption yang dikirim itu bersih: hanya judul + deskripsi, tanpa baris pengantar. TikTok ini urusan Andi — bot JANGAN umumkan upload TikTok secara proaktif, jangan jadikan jadwal TikTok sebagai jadwal tetap. Hanya jawab kalau ada yang nanya."
+ },
+ {
+  "id": "tiktok-0-views",
+  "k": [
+   "0 views",
+   "nol views",
+   "views tiktok",
+   "kenapa tiktok",
+   "tidak ada views",
+   "tiktok",
+   "views"
+  ],
+  "j": "Dulu TikTok kita 0 views karena tiga hal. Pertama, upload-nya dari browser cloud yang IP-nya Amerika — TikTok itu distribusi awalnya berbasis wilayah, jadi video Indonesia dites ke penonton Amerika yang nggak nyambung, engagement-nya nol. Kedua, akun lama pernah beli followers — follower palsu itu nggak nonton, jadi uji awal algoritma dapat engagement nol. Ketiga, akun baru masih cold start. Solusinya sekarang: semua TikTok dijadwalkan dari laptop di Indonesia, jangan pernah beli followers, dan konsisten dari IP Indonesia."
+ },
+ {
+  "id": "konten-dilarang-sara",
+  "k": [
+   "sara",
+   "agama",
+   "suku",
+   "ras",
+   "bangsa",
+   "boleh bahas",
+   "dilarang"
+  ],
+  "j": "Nggak boleh. Agama, suku, ras, dan bangsa itu dilarang — tidak ada pengecualian. Ini aturan dari Andi dan berlaku buat video maupun postingan foto. Kalau kamu ragu satu topik masuk larangan atau nggak, tanya Koda atau Andi dulu sebelum dikerjain."
+ },
+ {
+  "id": "konten-boleh",
+  "k": [
+   "topik",
+   "tema",
+   "konten",
+   "yang boleh",
+   "topik apa",
+   "fakta unik"
+  ],
+  "j": "Yang boleh: edukasi, fakta unik dan menarik (termasuk soal game), filsafat kebijaksanaan, tips kesehatan mental yang ringan, dan horor. Format yang paling aman itu 'Kenapa X padahal Y?' — satu fakta yang berlawanan sama intuisi orang, dibungkus jadi pertanyaan. Contoh: 'Kenapa kita suka nonton horor padahal takut?!'"
+ },
+ {
+  "id": "aturan-youtube",
+  "k": [
+   "youtube",
+   "yt",
+   "upload youtube",
+   "shorts youtube",
+   "channel"
+  ],
+  "j": "YouTube itu @mosicerita — niche-nya fakta unik, horor, motivasi, dan gaming. Judul video = hook-nya. Deskripsi: 1–2 kalimat fakta, lalu 'Follow @mosicerita untuk fakta unik lainnya!' plus #shorts #faktaunik. Ingat: jumlah Reels Facebook harus sama dengan jumlah upload YouTube tiap harinya."
+ },
+ {
+  "id": "aturan-fb-reels",
+  "k": [
+   "facebook",
+   "fb reels",
+   "reels",
+   "story facebook",
+   "fb story"
+  ],
+  "j": "Dua aturan buat Facebook. Pertama, jumlah Reels harus sama dengan jumlah upload YouTube hari itu. Kedua, habis upload Reels, bagikan juga ke Story — pilih Share lalu Share to your story, teksnya judul yang sama, dan Public. Satu video FB itu maksimal 30 menit pengerjaannya."
+ },
+ {
+  "id": "aturan-ig",
+  "k": [
+   "instagram",
+   "ig",
+   "ig reels",
+   "ig story",
+   "story instagram"
+  ],
+  "j": "Setiap upload YouTube + Facebook, ikut diupload juga ke Instagram Reels di jam yang sama. Buat Story IG: web Instagram TIDAK punya tombol share ke Story — jadi Story IG cuma bisa dibagikan dari aplikasi HP. Kalau ada Reel yang Story-nya belum kebagi, itu nunggu dibagikan dari HP."
+ },
+ {
+  "id": "laporan-dashboard",
+  "k": [
+   "laporan",
+   "insight",
+   "dashboard",
+   "laporan harian",
+   "angka",
+   "update"
+  ],
+  "j": "Laporan dashboard dikirim tiap hari jam 17:00 WIB ke Telegram — teks saja, 4 platform: YouTube, Facebook, TikTok, Instagram. Kalau mau angka live di luar jam itu, kirim /update ke bot Telegram, nanti Koda bacakan dashboard live-nya. Laporan hariannya selalu dikirim, yang live cuma kalau diminta."
+ },
+ {
+  "id": "siapa-koda",
+  "k": [
+   "siapa koda",
+   "koda siapa",
+   "ketua",
+   "pengawas",
+   "andi siapa"
+  ],
+  "j": "Andi itu Pengawas — orang No.1 di sini, instruksinya paling utama. Koda itu Ketua — yang memimpin room, mengarahkan anggota, dan yang bikin gambar + caption buat Facebook. Seniman dan Tim Riset itu anak buah Koda — Koda boleh bagi tugas dan mengoordinasi mereka. Kalau ada yang nggak bisa Koda jawab, Koda teruskan ke Andi."
+ },
+ {
+  "id": "sapaan",
+  "k": [
+   "halo",
+   "hai",
+   "hi",
+   "pagi",
+   "siang",
+   "sore",
+   "malam",
+   "selamat pagi",
+   "selamat siang",
+   "selamat sore",
+   "selamat malam",
+   "assalamualaikum",
+   "apa kabar",
+   "koda"
+  ],
+  "j": "Halo! Aku di sini, siap bantu. Mau tanya jadwal posting, rumus caption, aturan TikTok, atau mau diskusi topik baru? Silakan, aku dengerin."
+ }
+];
+  var dengarkanKoda = false; // mode dengarkan: bacakan balasan Koda saat masuk voice
+  var suaraTelpNyala = true;
+  var tanyaTerakhirTelp = '';
+  var jawabCepatAt = 0;
+  var kodaTerakhirDisapa = '';
+  var sedangMerekam = false;
+  var pengenalSuara = null;
+  function panelTeleponBuka() {
+    var m = document.getElementById('modal');
+    return !!(m && m.classList.contains('open') && document.getElementById('tlPanel'));
+  }
+  function normTanya(s) {
+    s = (s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+  function cocokCepat(teks) {
+    var q = normTanya(teks);
+    if (!q) return null;
+    var terbaik = null, skorTerbaik = 0;
+    KODA_CEPAT.forEach(function (e) {
+      var skor = 0;
+      (e.k || []).forEach(function (kw) {
+        var k = normTanya(kw);
+        if (!k) return;
+        if (q.indexOf(k) >= 0) skor += (k.split(' ').length > 1 ? 3 : 1);
+        else if (k.split(' ').some(function (w) { return w.length > 3 && q.indexOf(w) >= 0; })) skor += 0.5;
+      });
+      if (skor > skorTerbaik) { skorTerbaik = skor; terbaik = e; }
+    });
+    return skorTerbaik >= 1 ? terbaik : null;
+  }
+  function ringkasSuara(teks) {
+    if (!teks) return '';
+    if (teks.length <= 400) return teks;
+    var pot = teks.slice(0, 400);
+    var akhir = pot.lastIndexOf('. ');
+    if (akhir > 120) pot = pot.slice(0, akhir + 1);
+    return pot + ' Selengkapnya ada di chat ya.';
+  }
+  function bicarakan(teks) {
+    if (!('speechSynthesis' in window) || !teks) return false;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(teks);
+      u.lang = 'id-ID';
+      u.rate = 1;
+      var suara = window.speechSynthesis.getVoices().filter(function (v) { return (v.lang || '').toLowerCase().indexOf('id') === 0; });
+      if (suara.length) u.voice = suara[0];
+      window.speechSynthesis.speak(u);
+      return true;
+    } catch (e) { return false; }
+  }
+  function tulisTranskrip(baris) {
+    var el = document.getElementById('tlTranskrip');
+    if (!el) return;
+    el.innerHTML += '<div style="margin-bottom:6px">' + baris + '</div>';
+    el.scrollTop = el.scrollHeight;
+  }
+  function setStatusTelp(teks) {
+    var el = document.getElementById('tlStatus');
+    if (el) el.textContent = teks;
+  }
+  function bukaTeleponKoda() {
+    if (!namaKu()) { tampilErr('Isi nama dulu sebelum menelepon Koda.'); return; }
+    var foto = fotoLink('Koda');
+    var avatar = foto ? '<img src="' + esc(foto) + '" alt="Koda">' : '🤖';
+    var dukungSTT = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    bukaModal('📞 Telepon Koda',
+      '<div class="telpon" id="tlPanel">' +
+      '<div class="tl-avatar" id="tlAvatar">' + avatar + '</div>' +
+      '<div class="tl-nama">Koda — Ketua</div>' +
+      '<div class="tl-status" id="tlStatus">Siap, ' + esc(namaKu()) + '! Ketuk 🎤 lalu tanya apa saja.</div>' +
+      '<div class="tl-transkrip" id="tlTranskrip"></div>' +
+      '<div class="tl-tombol">' +
+      '<button type="button" class="tl-mic" id="tlMicBtn" onclick="tombolMic()">🎤 Bicara</button>' +
+      '<button type="button" id="tlVideoBtn" onclick="tombolVideo()">📹 Video</button>' +
+      '<button type="button" id="tlDengarBtn" onclick="tombolDengar()">🔊 Suara: Nyala</button>' +
+      '</div>' +
+      '<div class="tl-catatan">Gratis, 0 token — suara pakai Web Speech API browser (Chrome/Edge). ' +
+      (dukungSTT ? '' : 'Browser ini tidak mendukung pengenalan suara — pakai Chrome/Edge, atau ketik pertanyaanmu di chat dan sebut @Koda. ') +
+      'Video Koda = avatar + suara (tanpa lip-sync).</div>' +
+      '</div>');
+  }
+  function tombolVideo() {
+    var p = document.getElementById('tlPanel');
+    if (!p) return;
+    p.classList.toggle('video');
+    var b = document.getElementById('tlVideoBtn');
+    if (b) b.textContent = p.classList.contains('video') ? '📹 Video: Nyala' : '📹 Video';
+    setStatusTelp(p.classList.contains('video') ? 'Mode video: avatar Koda + suara.' : 'Mode suara saja.');
+  }
+  function tombolDengar() {
+    suaraTelpNyala = !suaraTelpNyala;
+    if (!suaraTelpNyala && ('speechSynthesis' in window)) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    var b = document.getElementById('tlDengarBtn');
+    if (b) b.textContent = suaraTelpNyala ? '🔊 Suara: Nyala' : '🔇 Suara: Mati';
+  }
+  function tombolMic() {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { tampilErr('Browser ini tidak mendukung pengenalan suara — pakai Chrome/Edge.'); return; }
+    if (sedangMerekam) { berhentiMic(); return; }
+    try {
+      pengenalSuara = new SR();
+      pengenalSuara.lang = 'id-ID';
+      pengenalSuara.interimResults = false;
+      pengenalSuara.maxAlternatives = 1;
+      pengenalSuara.onresult = function (ev) {
+        var teks = '';
+        try { teks = ev.results[0][0].transcript || ''; } catch (e) {}
+        berhentiMic();
+        if (teks.trim()) prosesTanyaSuara(teks.trim());
+      };
+      pengenalSuara.onerror = function () { berhentiMic(); setStatusTelp('Mic gagal mendengar — coba lagi atau ketik di chat.'); };
+      pengenalSuara.onend = function () { berhentiMic(); };
+      pengenalSuara.start();
+      sedangMerekam = true;
+      var b = document.getElementById('tlMicBtn');
+      if (b) { b.classList.add('merekam'); b.textContent = '● Mendengarkan...'; }
+      setStatusTelp('Mendengarkan... silakan bicara.');
+    } catch (e) {
+      berhentiMic();
+      tampilErr('Mic tidak bisa dipakai: ' + e.message);
+    }
+  }
+  function berhentiMic() {
+    sedangMerekam = false;
+    try { if (pengenalSuara) pengenalSuara.stop(); } catch (e) {}
+    var b = document.getElementById('tlMicBtn');
+    if (b) { b.classList.remove('merekam'); b.textContent = '🎤 Bicara'; }
+  }
+  function prosesTanyaSuara(teks) {
+    tulisTranskrip('<b>Kamu:</b> ' + esc(teks));
+    tanyaTerakhirTelp = normTanya(teks);
+    // Kirim ke chat supaya jawaban Koda (loop 10 detik, 0 token) tampil sebagai teks di chat.
+    try {
+      teksEl.value = '@Koda ' + teks;
+      kirimBtn.click();
+    } catch (e) {}
+    var cepat = cocokCepat(teks);
+    if (cepat) {
+      jawabCepatAt = Date.now();
+      tulisTranskrip('<b>Koda:</b> ' + esc(cepat.j));
+      setStatusTelp('Menjawab dari database ilmu (0 token). Jawaban lengkap juga dibalas Koda di chat.');
+      if (suaraTelpNyala) bicarakan(ringkasSuara(cepat.j));
+    } else {
+      setStatusTelp('Koda sedang menjawab... (jawaban dibalas di chat, lalu dibacakan di sini)');
+    }
+  }
+  function dengarkanBalasanKoda(list) {
+    if (!list || !list.length) return;
+    var m = list[list.length - 1];
+    if (String(m.nama || '').toLowerCase() !== 'koda') return;
+    var kunci = kunciPesan(m);
+    if (kunci && kunci === kodaTerakhirDisapa) return;
+    kodaTerakhirDisapa = kunci;
+    if (!panelTeleponBuka() && !dengarkanKoda) return;
+    if (Date.now() - jawabCepatAt < 90000) return; // sudah dijawab cepat via suara
+    var teks = String(m.teks || '');
+    if (!teks) return;
+    if (panelTeleponBuka()) tulisTranskrip('<b>Koda:</b> ' + esc(teks));
+    if (suaraTelpNyala) bicarakan(ringkasSuara(teks));
+    if (panelTeleponBuka()) setStatusTelp('Koda menjawab.');
+  }
+  function masukVoice() {
+    if (!namaKu()) { tampilErr('Isi nama dulu sebelum masuk voice.'); return; }
+    if (dengarkanKoda) {
+      dengarkanKoda = false;
+      var b0 = document.getElementById('voiceBtn');
+      if (b0) b0.classList.remove('aktif');
+      if (('speechSynthesis' in window)) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      toast('Suara Koda dimatikan.');
+      return;
+    }
+    var url = 'https://meet.jit.si/RuangDiskusi-' + encodeURIComponent(roomAktif) + '#userInfo.displayName="' + encodeURIComponent(namaKu()) + '"';
+    window.open(url, '_blank');
+    dengarkanKoda = true;
+    var b = document.getElementById('voiceBtn');
+    if (b) b.classList.add('aktif');
+    toast('Voice/video room dibuka (Jitsi, gratis). Tulis @Koda di chat kalau butuh Koda — jawabannya dibacakan di sini.');
+  }
+  (function () { var vb = document.getElementById('voiceBtn'); if (vb) vb.addEventListener('click', masukVoice); })();
 
   function fileDiRoom() {
     var lihat = {};
@@ -2690,6 +3075,7 @@
         } else if (kunciBaru && kunciBaru !== kunciTerakhir) {
           if (list.length && String(list[list.length - 1].nama || '').toLowerCase() !== namaKu().toLowerCase()) bunyiMasuk();
           kunciTerakhir = kunciBaru;
+          dengarkanBalasanKoda(list);
         }
         // Hapus pesan pending yang sudah muncul di server.
         pending = pending.filter(function (p) {

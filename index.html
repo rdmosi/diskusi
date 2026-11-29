@@ -106,9 +106,15 @@
   .userrow .addbtn.done { background: #059669; border-color: #059669; color: #fff; }
   .userrow .deluser { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 13px; line-height: 1; color: #dc2626; }
   .userrow .deluser:hover { border-color: #dc2626; }
-  .userrow .dmbtn { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 13px; line-height: 1; color: #111827; }
-  .userrow .dmbtn:hover { border-color: #00a884; color: #00a884; }
-  .userrow .dmbtn:disabled { opacity: .4; cursor: default; }
+  .dmbtn { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-size: 13px; line-height: 1; color: #111827; }
+  .dmbtn:hover { border-color: #00a884; color: #00a884; }
+  .dmbtn:disabled { opacity: .4; cursor: default; }
+  .onuser .uname { flex: 1; min-width: 0; }
+  .sideclosed { display: none; }
+  .sidebar.closed .sideclosed { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 10px; }
+  .sideclosed .sc-ikon { font-size: 20px; line-height: 1; }
+  .sideclosed .sc-dm { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: #6b7280; max-width: 100%; overflow: hidden; text-align: center; }
+  .sideclosed .sc-dm span { overflow: hidden; text-overflow: ellipsis; max-width: 44px; white-space: nowrap; }
   .userrow .addbtn.remove:hover { border-color: #dc2626; }
   .onempty { color: #9ca3af; font-size: 13px; padding: 6px 2px; }
   #msgs { background-color: #efeae2; background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22360%22%20height%3D%22360%22%20viewBox%3D%220%200%20360%20360%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23000000%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20opacity%3D%220.07%22%3E%3Crect%20x%3D%2228%22%20y%3D%2230%22%20width%3D%2252%22%20height%3D%2238%22%20rx%3D%2210%22%2F%3E%3Cpath%20d%3D%22M42%2068l-6%2014%2018-14%22%2F%3E%3Cpath%20d%3D%22M150%2026l5%2012%2012%205-12%205-5%2012-5-12-12-5%2012-5z%22%2F%3E%3Cpath%20d%3D%22M300%2062c-15-14-32-10-32%202%200%2010%2012%2018%2032%2030%2020-12%2032-20%2032-30%200-12-17-16-32-2z%22%2F%3E%3Cpath%20d%3D%22M70%20152V122l26-6v32%22%2F%3E%3Ccircle%20cx%3D%2263%22%20cy%3D%22154%22%20r%3D%226%22%2F%3E%3Ccircle%20cx%3D%2289%22%20cy%3D%22148%22%20r%3D%226%22%2F%3E%3Crect%20x%3D%22196%22%20y%3D%22140%22%20width%3D%2256%22%20height%3D%2238%22%20rx%3D%228%22%2F%3E%3Ccircle%20cx%3D%22224%22%20cy%3D%22159%22%20r%3D%2210%22%2F%3E%3Cpath%20d%3D%22M212%20140l6-8h12l6%208%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22162%22%20r%3D%2218%22%2F%3E%3Ccircle%20cx%3D%22299%22%20cy%3D%22157%22%20r%3D%221.8%22%20fill%3D%22%23ffffff%22%20stroke%3D%22none%22%2F%3E%3Ccircle%20cx%3D%22313%22%20cy%3D%22157%22%20r%3D%221.8%22%20fill%3D%22%23ffffff%22%20stroke%3D%22none%22%2F%3E%3Cpath%20d%3D%22M298%20168c3%204%2013%204%2016%200%22%2F%3E%3Cpath%20d%3D%22M62%20262l58-14-20%2048-12-18z%22%2F%3E%3Cpath%20d%3D%22M88%20280l32-32%22%2F%3E%3Cpath%20d%3D%22M232%20250l-14%2022h12l-8%2020%2020-26h-12l8-16z%22%2F%3E%3Cpath%20d%3D%22M312%20260a16%2016%200%201%200%2012%2022%2012%2012%200%201%201-12-22z%22%2F%3E%3Cpath%20d%3D%22M140%20292h36v14a10%2010%200%200%201-10%2010h-16a10%2010%200%200%201-10-10z%22%2F%3E%3Cpath%20d%3D%22M176%20296h8a6%206%200%200%201%200%2012h-8%22%2F%3E%3Cpath%20d%3D%22M152%20284c0-4%204-4%204-8M164%20284c0-4%204-4%204-8%22%2F%3E%3Cpath%20d%3D%22M120%2092h10M125%2087v10%22%2F%3E%3Cpath%20d%3D%22M40%20200h8M44%20196v8%22%2F%3E%3Ccircle%20cx%3D%22330%22%20cy%3D%22100%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22180%22%20cy%3D%2260%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22250%22%20cy%3D%22210%22%20r%3D%223%22%2F%3E%3Cpath%20d%3D%22M20%20320h12M26%20314v12%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); background-size: 360px 360px; border: 1px solid #d1d7db; border-bottom: none; border-radius: 12px 12px 0 0; min-height: 420px; height: calc(100vh - 290px); overflow-y: auto; padding: 12px; }
@@ -309,6 +315,7 @@
   <div class="layout">
     <aside class="sidebar" id="sidebar">
       <button class="sideopen" id="sideOpen" type="button" title="Buka daftar">☰</button>
+      <div class="sideclosed" id="sideClosed"></div>
       <div class="sideinner" id="sideInner">
       <h3><span id="groupsTitle">💬 Grup</span><span><button class="toggle" id="sideToggle" type="button" title="Ringkas daftar">▾</button><button class="sideclose" id="sideClose" type="button" title="Tutup daftar">✕</button></span></h3>
       <div class="rooms" id="rooms"></div>
@@ -669,16 +676,22 @@
     }
     lastOnline = { orang: named.length, penonton: viewers.length };
     document.getElementById('onlineTitle').textContent = '👥 Online (' + (named.length + viewers.length) + ')';
+    var saya = namaInput.value.trim().toLowerCase();
     var html = '';
     named.forEach(function (u) {
       var w = u.warna || '#111827';
-      html += '<div class="onuser"><span class="dot" style="background:' + esc(w) + '"></span><span style="color:' + esc(w) + '">' + labelSaya(u.nama) + '</span></div>';
+      var bisaDM = u.nama.toLowerCase() !== saya;
+      html += '<div class="onuser"><span class="dot" style="background:' + esc(w) + '"></span><span class="uname" style="color:' + esc(w) + '">' + labelSaya(u.nama) + '</span>' +
+        (bisaDM ? '<button class="dmbtn" data-dm="' + esc(u.nama) + '" title="Chat individu dengan ' + esc(u.nama) + '">💬</button>' : '') + '</div>';
     });
     viewers.forEach(function () {
       html += '<div class="onuser viewer"><span class="dot"></span>👁 Penonton</div>';
     });
     if (!html) html = '<div class="onempty">Belum ada yang online.</div>';
     document.getElementById('onlist').innerHTML = html;
+    document.getElementById('onlist').querySelectorAll('.dmbtn').forEach(function (b) {
+      b.onclick = function () { bukaDM(b.getAttribute('data-dm'), b); };
+    });
     lastOnlineNames = {};
     named.forEach(function (u) { lastOnlineNames[u.nama.toLowerCase()] = true; });
     renderOffline();
@@ -693,11 +706,17 @@
     var off = lastUsersList.filter(function (u) { var k = u.nama.toLowerCase(); return k !== 'koda' && !lastOnlineNames[k]; });
     document.getElementById('offlineTitle').textContent = '💤 Offline (' + off.length + ')';
     if (!off.length) { offEl.innerHTML = '<div class="onempty">Semua user sedang online.</div>'; return; }
+    var saya = namaInput.value.trim().toLowerCase();
     var html = '';
     off.forEach(function (u) {
-      html += '<div class="onuser off"><span class="dot"></span>' + labelSaya(u.nama) + '</div>';
+      var bisaDM = u.nama.toLowerCase() !== saya;
+      html += '<div class="onuser off"><span class="dot"></span><span class="uname">' + labelSaya(u.nama) + '</span>' +
+        (bisaDM ? '<button class="dmbtn" data-dm="' + esc(u.nama) + '" title="Chat individu dengan ' + esc(u.nama) + '">💬</button>' : '') + '</div>';
     });
     offEl.innerHTML = html;
+    offEl.querySelectorAll('.dmbtn').forEach(function (b) {
+      b.onclick = function () { bukaDM(b.getAttribute('data-dm'), b); };
+    });
   }
 
   function heartbeat() {
@@ -902,6 +921,7 @@
       document.getElementById('rhAvatar').textContent = ikonHeader;
       document.getElementById('rhName').textContent = namaHeader + (aktif.privat && !aktif.dm ? ' 🔒' : '');
       isiHeaderAnggota();
+      isiSideClosed();
       // Ikon grup diklik langsung untuk ganti (hanya Andi, bukan DM) + picker preset ikon.
       var avatarEl = document.getElementById('rhAvatar');
       var bisaIkon = (saya === 'andi' && !aktif.dm);
@@ -984,6 +1004,37 @@
       var on = !!lastOnlineNames[nm.toLowerCase()];
       return '<span class="mline"><span class="gdot' + (on ? '' : ' off') + '"></span>' + labelSaya(nm) + '</span>';
     }).join(' ');
+  }
+
+  // Buka/bikin room DM 1-lawan-1 dengan user, lalu pindah ke sana.
+  // Dipakai tombol 💬 di Semua User, Online, dan Offline.
+  function bukaDM(nm, btn) {
+    if (btn) btn.disabled = true;
+    api('buatDM', { lawan: nm, oleh: namaInput.value.trim(), vid: vid }, 'POST')
+      .then(function (r) {
+        roomAktif = r.id; muatRuang();
+        lastList = []; lastRenderKey = '';
+        msgsEl.innerHTML = '<div class="empty">Memuat pesan...</div>';
+        statusEl.textContent = 'Memuat pesan...';
+        muatPesan(true);
+        muatUsers();
+      })
+      .catch(function (e) { tampilErr('Gagal membuka chat: ' + e.message); if (btn) btn.disabled = false; });
+  }
+
+  // Info di strip sempit saat daftar ditutup (✕): logo grup aktif + (kalau DM) orang yang di-DM.
+  function isiSideClosed() {
+    var el = document.getElementById('sideClosed');
+    if (!el) return;
+    var aktif = roomsSaatIni.filter(function (r) { return r.id === roomAktif; })[0];
+    if (!aktif) { el.innerHTML = ''; return; }
+    var saya = namaInput.value.trim().toLowerCase();
+    var html = '<div class="sc-ikon" title="' + esc(aktif.name) + '">' + esc(ikonGrup(aktif)) + '</div>';
+    if (aktif.dm) {
+      var lawan = (aktif.anggota || []).filter(function (nm) { return nm.toLowerCase() !== saya; })[0] || '';
+      if (lawan) html += '<div class="sc-dm" title="Chat dengan ' + esc(lawan) + '">👤<span>' + esc(lawan) + '</span></div>';
+    }
+    el.innerHTML = html;
   }
 
   function muatRuang() {
@@ -1078,20 +1129,7 @@
     });
     // Tombol chat individu (DM): buka/bikin room 1-lawan-1 dengan user itu, lalu pindah ke sana.
     usersEl.querySelectorAll('.dmbtn').forEach(function (b) {
-      b.onclick = function () {
-        var nm = b.getAttribute('data-dm');
-        b.disabled = true;
-        api('buatDM', { lawan: nm, oleh: namaInput.value.trim(), vid: vid }, 'POST')
-          .then(function (r) {
-            roomAktif = r.id; muatRuang();
-            lastList = []; lastRenderKey = '';
-            msgsEl.innerHTML = '<div class="empty">Memuat pesan...</div>';
-            statusEl.textContent = 'Memuat pesan...';
-            muatPesan(true);
-            muatUsers();
-          })
-          .catch(function (e) { tampilErr('Gagal membuka chat: ' + e.message); b.disabled = false; });
-      };
+      b.onclick = function () { bukaDM(b.getAttribute('data-dm'), b); };
     });
   }
 

@@ -34,6 +34,7 @@
   .room .rname { display: flex; align-items: center; gap: 6px; }
   .room .rname .rtext { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .room .ractions { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+  .room .ricon { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
   .room .rcount { background: rgba(0,0,0,.12); border-radius: 999px; padding: 1px 7px; font-size: 12px; margin-left: auto; flex-shrink: 0; }
   .room.active .rcount { background: rgba(255,255,255,.25); }
   .rh-members .mline { display: inline-flex; align-items: center; }
@@ -96,7 +97,7 @@
   #keBawah.show { display: flex; }
   #keBawah:hover { background: #f0f2f5; }
   .sidebar { width: 260px; flex-shrink: 0; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; position: sticky; top: 12px; max-height: calc(100vh - 40px); overflow: hidden; display: flex; flex-direction: column; }
-  .sideinner { flex: 1; min-height: 0; overflow-y: auto; }
+  .sideinner { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 48px; }
   .sidebar h3 { font-size: 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
   .sidebar h3 .toggle { display: none; background: none; border: none; font-size: 16px; cursor: pointer; color: #6b7280; padding: 2px 6px; }
   .onuser { display: flex; gap: 8px; align-items: center; padding: 6px 2px; font-size: 14px; border-bottom: 1px solid #f3f4f6; word-break: break-word; }
@@ -816,6 +817,23 @@
       });
   }
 
+  // Warna tiap grup (stabil per room id): lencana ikon + garis kiri kartu.
+  var WARNA_GRUP = [
+    { bg: '#dbeafe', garis: '#3b82f6' },
+    { bg: '#dcfce7', garis: '#22c55e' },
+    { bg: '#fef3c7', garis: '#f59e0b' },
+    { bg: '#fce7f3', garis: '#ec4899' },
+    { bg: '#e0e7ff', garis: '#6366f1' },
+    { bg: '#ffedd5', garis: '#f97316' },
+    { bg: '#ede9fe', garis: '#8b5cf6' },
+    { bg: '#cffafe', garis: '#06b6d4' }
+  ];
+  function warnaGrup(id) {
+    var h = 0;
+    id = String(id || '');
+    for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    return WARNA_GRUP[h % WARNA_GRUP.length];
+  }
   function renderRooms(rooms) {
     roomsSaatIni = rooms;
     // Simpan draf nama + pilihan visibilitas di form buat grup supaya tidak hilang saat list di-render ulang.
@@ -852,7 +870,9 @@
         }
       }
       b.className = 'room' + (r.id === roomAktif ? ' active' : '') + (dipantau ? ' pantau' : '');
-      b.innerHTML = '<span class="rname"><span class="rtext">' + esc(ikonTampil + ' ' + namaTampil) + '</span>' + (r.privat && !r.dm && jmlAnggota ? '<span class="rcount">' + jmlAnggota + '</span>' : '') + '<span class="ractions"></span></span>';
+      var wGrup = r.dm ? null : warnaGrup(r.id);
+      b.innerHTML = '<span class="rname">' + (wGrup ? '<span class="ricon" style="background:' + wGrup.bg + '">' + esc(ikonTampil) + '</span>' : '') + '<span class="rtext">' + esc(wGrup ? namaTampil : (ikonTampil + ' ' + namaTampil)) + '</span>' + (r.privat && !r.dm && jmlAnggota ? '<span class="rcount">' + jmlAnggota + '</span>' : '') + '<span class="ractions"></span></span>';
+      if (wGrup) b.style.borderLeft = '3px solid ' + wGrup.garis;
       var ract = b.querySelector('.ractions');
       b.title = r.dm ? (dipantau ? ('Memantau chat ' + namaTampil) : ('Obrolan individu dengan ' + namaTampil)) : (r.privat ? ('Anggota: ' + (r.anggota || []).join(', ')) : 'Room publik — semua orang bisa lihat');
       b.onclick = function () {

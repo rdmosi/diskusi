@@ -45,7 +45,8 @@
   #atasIsi.hidden { display: none; }
   .atastitle { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: #374151; }
   .atastitle span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
-  .atastitle .foto-saya { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+  .atastitle .foto-saya { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; background: #6b7280; overflow: hidden; }
+  .atastitle .foto-saya img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
   .gantifoto { background: #fff; border: 1px solid #d1d5db; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; color: #374151; cursor: pointer; flex-shrink: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
   .gantifoto:hover { border-color: #22c55e; color: #15803d; }
   .hapusfoto { background: #fff; border: 1px solid #d1d5db; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; color: #374151; cursor: pointer; flex-shrink: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
@@ -105,7 +106,10 @@
   #keBawah.show { display: flex; }
   #keBawah:hover { background: #f0f2f5; }
   .sidebar { width: 260px; flex-shrink: 0; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px 12px 6px; position: sticky; top: 12px; max-height: calc(100vh - 40px); height: fit-content; overflow: hidden; display: flex; flex-direction: column; }
-  .sideinner { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-bottom: 2px; max-height: calc(100vh - 58px); }
+  .sideinner { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-bottom: 12px; max-height: calc(100vh - 60px); }
+  .rbadge { background: #dc2626; color: #fff; border-radius: 999px; padding: 1px 7px; font-size: 11px; font-weight: 700; margin-left: auto; flex-shrink: 0; min-width: 20px; text-align: center; }
+  .room.active .rbadge { background: #fff; color: #dc2626; }
+  .roomsMobile .rbadge { margin-left: 4px; }
   /* Berbintang adalah bagian terakhir — rapatkan jarak bawahnya supaya panel kiri berakhir tepat di bawahnya. */
   .sideinner > h3:last-of-type { margin-bottom: 2px; }
   .sidebar h3 { font-size: 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
@@ -336,7 +340,7 @@
   </div>
 </div>
 <div class="wrap">
-  <div class="atastitle"><span id="atasNama">👤</span><img id="fotoAtas" class="foto-saya" src="" alt="" style="display:none" onclick="bukaFotoModal(namaKu())" title="Klik untuk lihat foto profil"><button id="gantiFotoBtn" type="button" class="gantifoto" title="Ganti foto profil">📷 <span class="btn-lbl">Ganti Foto Profil</span></button><button id="hapusFotoBtn" type="button" class="hapusfoto" title="Hapus foto profil" style="display:none">🗑 <span class="btn-lbl">Hapus Foto</span></button><button id="atasToggle" class="sectoggle" type="button" title="Sembunyikan">▾</button></div>
+  <div class="atastitle"><span id="atasNama">👤</span><span id="fotoAtas" class="foto-saya" onclick="bukaFotoModal(namaKu())" title="Klik untuk lihat foto profil"></span><button id="gantiFotoBtn" type="button" class="gantifoto" title="Ganti foto profil">📷 <span class="btn-lbl">Ganti Foto Profil</span></button><button id="hapusFotoBtn" type="button" class="hapusfoto" title="Hapus foto profil" style="display:none">🗑 <span class="btn-lbl">Hapus Foto</span></button><button id="atasToggle" class="sectoggle" type="button" title="Sembunyikan">▾</button></div>
   <input type="file" id="fotoInput" accept="image/*" style="display:none">
   <div id="atasIsi">
   <div class="namebar">
@@ -385,6 +389,7 @@
           <div class="rh-members" id="rhMembers"></div>
         </div>
         <button class="rh-btn" id="bintangBtn" type="button" title="Pesan berbintang di room ini">⭐ <span class="rh-lbl">Berbintang</span></button>
+        <button class="rh-btn" id="suaraBtn" type="button" title="Suara notifikasi: nyala">🔔 <span class="rh-lbl">Suara</span></button>
         <button class="rh-btn" id="fileBtn" type="button" title="Lihat file di room ini">📁 <span class="rh-lbl">File</span></button>
         <button class="rh-btn" id="pilihBtn" type="button" title="Pilih beberapa pesan">☑ <span class="rh-lbl">Pilih</span></button>
         <button class="rh-btn" id="tutupDmBtn" type="button" title="Tutup chat ini" style="display:none">✕ Tutup</button>
@@ -466,6 +471,84 @@
   var lastUsersList = []; // semua user yang dikenal (untuk daftar offline)
   var lastOnlineList = []; // daftar online terakhir (untuk render ulang saat foto berubah)
   var buatGrupBuka = false; // form buat grup mulai tertutup (hemat ruang), dibuka lewat judul
+  var warnaSaya = '#6b7280'; // warna huruf awal foto profil sendiri (diisi dari pesan/online)
+  // ---- Suara notifikasi (Web Audio API, tanpa file eksternal) ----
+  var suaraAktif = localStorage.getItem('rd_suara') !== 'mati';
+  var ctxAudio = null;
+  function dapatAudio() {
+    try {
+      if (!ctxAudio) ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctxAudio.state === 'suspended') ctxAudio.resume();
+      return ctxAudio;
+    } catch (e) { return null; }
+  }
+  function nada(freq, t0, dur, vol) {
+    var ctx = dapatAudio();
+    if (!ctx) return;
+    var o = ctx.createOscillator();
+    var g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, ctx.currentTime + t0);
+    g.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t0 + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(ctx.currentTime + t0);
+    o.stop(ctx.currentTime + t0 + dur + 0.05);
+  }
+  function bunyiMasuk() {
+    if (!suaraAktif) return;
+    nada(659.25, 0, 0.12, 0.18);
+    nada(987.77, 0.1, 0.18, 0.18);
+  }
+  function bunyiKeluar() {
+    if (!suaraAktif) return;
+    nada(523.25, 0, 0.09, 0.12);
+  }
+  // ---- Badge belum dibaca per room ----
+  var jumlahDilihat = {};
+  try { jumlahDilihat = JSON.parse(localStorage.getItem('rd_dilihat') || '{}') || {}; } catch (e) { jumlahDilihat = {}; }
+  var unreadMap = {}; // roomId -> jumlah pesan belum dibaca
+  var kunciTerakhir = ''; // kunci pesan terakhir di room aktif (untuk bunyi masuk)
+  var roomTerakhir = '';
+  function simpanDilihat() {
+    try { localStorage.setItem('rd_dilihat', JSON.stringify(jumlahDilihat)); } catch (e) {}
+  }
+  function muatRingkasan() {
+    if (!namaKu()) return;
+    api('getRingkasan', { nama: namaKu() }).then(function (list) {
+      var adaBaru = false;
+      (list || []).forEach(function (r) {
+        var id = r.id;
+        var jml = r.jumlah || 0;
+        if (jumlahDilihat[id] === undefined) {
+          // Pertama kali lihat room ini: anggap semua pesan lama sudah dibaca.
+          jumlahDilihat[id] = jml;
+        }
+        if (id === roomAktif) {
+          // Room yang sedang dibuka: tandai sudah dibaca.
+          jumlahDilihat[id] = jml;
+          unreadMap[id] = 0;
+        } else {
+          var baru = Math.max(0, jml - jumlahDilihat[id]);
+          if (baru > (unreadMap[id] || 0)) adaBaru = true;
+          unreadMap[id] = baru;
+        }
+      });
+      simpanDilihat();
+      renderBadge();
+      if (adaBaru) bunyiMasuk();
+    }).catch(function () {});
+  }
+  function renderBadge() {
+    Object.keys(unreadMap).forEach(function (id) {
+      var n = unreadMap[id] || 0;
+      document.querySelectorAll('.room[data-room="' + id + '"] .rbadge, .roomsMobile .room[data-room="' + id + '"] .rbadge').forEach(function (el) {
+        el.textContent = n > 99 ? '99+' : String(n);
+        el.style.display = n > 0 ? '' : 'none';
+      });
+    });
+  }
   var lastRenderKey = '';
   var memuat = false;
   var replyTarget = null; // pesan yang sedang dibalas {nama, waktu, teks, fileNama}
@@ -872,10 +955,18 @@
     var el = document.getElementById('atasNama');
     var nm = (namaInput.value || '').trim();
     el.innerHTML = nm ? ('👤 ' + esc(nm)) : '👤';
-    // Hasil ganti foto tampil kecil di samping kiri tombol "Ganti Foto Profil".
-    var img = document.getElementById('fotoAtas');
-    var foto = nm ? fotoLink(nm) : '';
-    if (foto) { img.src = foto; img.style.display = ''; } else { img.removeAttribute('src'); img.style.display = 'none'; }
+    // Foto profil kecil di samping kiri tombol "Ganti Foto Profil":
+  // kalau ada foto tampilkan fotonya, kalau tidak tampilkan huruf awal nama.
+  var wadah = document.getElementById('fotoAtas');
+  var foto = nm ? fotoLink(nm) : '';
+  if (foto) {
+    wadah.innerHTML = '<img src="' + esc(foto) + '" alt="">';
+    wadah.style.background = '';
+  } else {
+    var huruf = (nm ? nm.trim().charAt(0) : 'T').toUpperCase() || 'T';
+    wadah.textContent = huruf;
+    wadah.style.background = warnaSaya;
+  }
     // Tombol hapus foto hanya muncul kalau user sudah pasang foto.
     var hapusBtn = document.getElementById('hapusFotoBtn');
     if (hapusBtn) hapusBtn.style.display = foto ? '' : 'none';
@@ -998,6 +1089,23 @@
         }, 1500);
       });
   });
+  // Tombol suara notifikasi (🔔 nyala / 🔕 mati) — pilihan tersimpan.
+  var suaraBtnEl = document.getElementById('suaraBtn');
+  function tulisSuaraBtn() {
+    suaraBtnEl.innerHTML = (suaraAktif ? '🔔 ' : '🔕 ') + '<span class="rh-lbl">Suara</span>';
+    suaraBtnEl.title = suaraAktif ? 'Suara notifikasi: nyala' : 'Suara notifikasi: mati';
+  }
+  tulisSuaraBtn();
+  suaraBtnEl.addEventListener('click', function () {
+    suaraAktif = !suaraAktif;
+    try { localStorage.setItem('rd_suara', suaraAktif ? 'nyala' : 'mati'); } catch (e) {}
+    tulisSuaraBtn();
+    if (suaraAktif) bunyiMasuk();
+  });
+  // Browser hanya mengizinkan suara setelah user berinteraksi sekali.
+  function bangunAudio() { dapatAudio(); }
+  document.addEventListener('pointerdown', bangunAudio, { once: true });
+  document.addEventListener('keydown', bangunAudio, { once: true });
   document.getElementById('atasToggle').addEventListener('click', function () {
     var isi = document.getElementById('atasIsi');
     var btn = document.getElementById('atasToggle');
@@ -1066,6 +1174,9 @@
   // dan buka DM yang sudah ada.
   function pindahRoom(id) {
     roomAktif = id;
+    // Buka room = sudah dibaca: bersihkan badge-nya.
+    unreadMap[id] = 0;
+    renderBadge();
     renderRooms(roomsSaatIni);
     var c = cachePesan[id];
     if (c && c.list && c.list.length) {
@@ -1133,7 +1244,8 @@
         warnaDipakai[idxW] = true;
         wGrup = WARNA_GRUP[idxW];
       }
-      b.innerHTML = '<span class="rname">' + (wGrup ? '<span class="ricon" style="background:' + wGrup.bg + '">' + esc(ikonTampil) + '</span>' : '') + '<span class="rtext">' + esc(wGrup ? namaTampil : (ikonTampil + ' ' + namaTampil)) + '</span>' + (r.privat && !r.dm && jmlAnggota ? '<span class="rcount">' + jmlAnggota + '</span>' : '') + '<span class="ractions"></span></span>';
+      b.setAttribute('data-room', r.id);
+      b.innerHTML = '<span class="rname">' + (wGrup ? '<span class="ricon" style="background:' + wGrup.bg + '">' + esc(ikonTampil) + '</span>' : '') + '<span class="rtext">' + esc(wGrup ? namaTampil : (ikonTampil + ' ' + namaTampil)) + '</span>' + (r.privat && !r.dm && jmlAnggota ? '<span class="rcount">' + jmlAnggota + '</span>' : '') + '<span class="rbadge" style="display:none"></span><span class="ractions"></span></span>';
       if (wGrup) b.style.borderLeft = '3px solid ' + wGrup.garis;
       var ract = b.querySelector('.ractions');
       b.title = r.dm ? (dipantau ? ('Memantau chat ' + namaTampil) : ('Obrolan individu dengan ' + namaTampil)) : (r.privat ? ('Anggota: ' + (r.anggota || []).join(', ')) : 'Room publik — semua orang bisa lihat');
@@ -1215,7 +1327,8 @@
       // Chip pindah room khusus HP (di atas chat, bisa di-scroll ke samping).
       var chip = document.createElement('button');
       chip.className = 'room' + (r.id === roomAktif ? ' active' : '') + (dipantau ? ' pantau' : '');
-      chip.innerHTML = '<span class="rname">' + esc(ikonTampil + ' ' + namaTampil) + (r.privat && !r.dm && jmlAnggota ? ' <span class="rcount">' + jmlAnggota + '</span>' : '') + '</span>';
+      chip.setAttribute('data-room', r.id);
+      chip.innerHTML = '<span class="rname">' + esc(ikonTampil + ' ' + namaTampil) + (r.privat && !r.dm && jmlAnggota ? ' <span class="rcount">' + jmlAnggota + '</span>' : '') + '<span class="rbadge" style="display:none"></span></span>';
       chip.onclick = b.onclick;
       roomsMobileEl.appendChild(chip);
     });
@@ -1576,6 +1689,12 @@
     // Peta warna tiap nama (untuk nama pengirim kutipan).
     var warnaUser = {};
     list.forEach(function (m) { if (m.nama && m.warna) warnaUser[m.nama] = m.warna; });
+    // Simpan warna sendiri supaya huruf awal di foto profil atas ikut warna aslinya.
+    var sayaKey = Object.keys(warnaUser).find(function (k) { return k.toLowerCase() === namaKu().toLowerCase(); });
+    if (sayaKey && warnaUser[sayaKey] !== warnaSaya) {
+      warnaSaya = warnaUser[sayaKey];
+      tulisAtasNama();
+    }
     var html = '';
     var namaSaya = namaInput.value.trim().toLowerCase();
     list.forEach(function (m, idx) {
@@ -2298,6 +2417,15 @@
         var duluKosong = !lastList.length;
         lastList = list;
         cachePesan[roomDiminta] = { list: list, at: Date.now() };
+        // Bunyi pesan masuk: ada pesan baru dari orang lain di room yang sama.
+        var kunciBaru = list.length ? kunciPesan(list[list.length - 1]) : '';
+        if (roomDiminta !== roomTerakhir) {
+          roomTerakhir = roomDiminta;
+          kunciTerakhir = kunciBaru;
+        } else if (kunciBaru && kunciBaru !== kunciTerakhir) {
+          if (list.length && String(list[list.length - 1].nama || '').toLowerCase() !== namaKu().toLowerCase()) bunyiMasuk();
+          kunciTerakhir = kunciBaru;
+        }
         // Hapus pesan pending yang sudah muncul di server.
         pending = pending.filter(function (p) {
           return !list.some(function (m) {
@@ -2418,6 +2546,7 @@
       fileEl.value = '';
       filechip.classList.remove('show');
       clearReply();
+      bunyiKeluar();
       muatPesan(true);
       pasangTinggiChat();
     }
@@ -2528,7 +2657,7 @@
     setTimeout(pasangTinggiChat, 500);
     berhentiInterval();
     intervalPesan = setInterval(function () { muatPesan(false); }, 3000);
-    intervalHadir = setInterval(function () { heartbeat(); muatOnline(); muatUsers(); }, 10000);
+    intervalHadir = setInterval(function () { heartbeat(); muatOnline(); muatUsers(); muatRingkasan(); }, 10000);
     // Foto profil dicek tiap 1 detik supaya foto baru segera muncul di semua layar.
     intervalFoto = setInterval(function () { muatFoto(); }, 1000);
   }

@@ -45,8 +45,7 @@
   #atasIsi.hidden { display: none; }
   .atastitle { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: #374151; }
   .atastitle span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
-  .atastitle .foto-saya { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; background: #6b7280; overflow: hidden; }
-  .atastitle .foto-saya img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+  .atastitle .foto-saya { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; background-color: #6b7280; background-size: cover; background-position: center; background-repeat: no-repeat; overflow: hidden; }
   .gantifoto { background: #fff; border: 1px solid #d1d5db; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; color: #374151; cursor: pointer; flex-shrink: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
   .gantifoto:hover { border-color: #22c55e; color: #15803d; }
   .hapusfoto { background: #fff; border: 1px solid #d1d5db; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; color: #374151; cursor: pointer; flex-shrink: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
@@ -956,16 +955,19 @@
     var nm = (namaInput.value || '').trim();
     el.innerHTML = nm ? ('👤 ' + esc(nm)) : '👤';
     // Foto profil kecil di samping kiri tombol "Ganti Foto Profil":
-  // kalau ada foto tampilkan fotonya, kalau tidak tampilkan huruf awal nama.
+  // foto jadi background (cover) supaya selalu bulat 22px, kalau tidak ada
+  // foto tampilkan huruf awal nama.
   var wadah = document.getElementById('fotoAtas');
   var foto = nm ? fotoLink(nm) : '';
   if (foto) {
-    wadah.innerHTML = '<img src="' + esc(foto) + '" alt="">';
-    wadah.style.background = '';
+    wadah.textContent = '';
+    wadah.style.backgroundImage = 'url("' + foto + '")';
+    wadah.style.backgroundColor = '';
   } else {
     var huruf = (nm ? nm.trim().charAt(0) : 'T').toUpperCase() || 'T';
     wadah.textContent = huruf;
-    wadah.style.background = warnaSaya;
+    wadah.style.backgroundImage = 'none';
+    wadah.style.backgroundColor = warnaSaya;
   }
     // Tombol hapus foto hanya muncul kalau user sudah pasang foto.
     var hapusBtn = document.getElementById('hapusFotoBtn');
@@ -1706,10 +1708,8 @@
       var foto = fotoLink(m.nama);
       if (!saya) {
         html += foto ? '<div class="avatar" data-foto="' + esc(m.nama) + '" title="Klik untuk lihat foto profil"><img src="' + esc(foto) + '" alt=""></div>' : '<div class="avatar" data-foto="' + esc(m.nama) + '" title="Klik untuk lihat foto profil" style="background:' + esc(warna) + '">' + esc(huruf) + '</div>';
-      } else if (foto) {
-        // Pesan sendiri: tampilkan foto profil kalau ada, supaya hasil ganti foto kelihatan di kolom chat.
-        html += '<div class="avatar" data-foto="' + esc(m.nama) + '" title="Klik untuk lihat foto profil"><img src="' + esc(foto) + '" alt=""></div>';
       }
+      // Pesan sendiri: tanpa avatar (foto profil sendiri tidak tampil di kolom chat).
       html += '<div class="bubble"><div class="meta"><b' + (saya ? '' : ' class="nmklik" data-nama="' + esc(m.nama) + '" title="Klik untuk kirim DM ke ' + esc(m.nama) + '"') + ' style="color:' + esc(terangWarna(warna)) + '">' + esc(m.nama) + '</b>' + (bintangSet[kunciPesan(m)] ? ' <span title="Berbintang">⭐</span>' : '') + '</div>';
       if (m.balas) {
         var isiKutip = m.balas.teks ? linkify(potong(m.balas.teks, 120)) : (m.balas.fileNama ? '📎 ' + esc(m.balas.fileNama) : '');

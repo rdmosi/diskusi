@@ -91,7 +91,8 @@
   #keBawah { position: absolute; right: 16px; bottom: 92px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #d1d7db; background: #fff; color: #54656f; font-size: 22px; line-height: 1; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18); display: none; z-index: 30; align-items: center; justify-content: center; }
   #keBawah.show { display: flex; }
   #keBawah:hover { background: #f0f2f5; }
-  .sidebar { width: 260px; flex-shrink: 0; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; position: sticky; top: 12px; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .sidebar { width: 260px; flex-shrink: 0; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; position: sticky; top: 12px; max-height: calc(100vh - 40px); overflow: hidden; display: flex; flex-direction: column; }
+  .sideinner { flex: 1; min-height: 0; overflow-y: auto; }
   .sidebar h3 { font-size: 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
   .sidebar h3 .toggle { display: none; background: none; border: none; font-size: 16px; cursor: pointer; color: #6b7280; padding: 2px 6px; }
   .onuser { display: flex; gap: 8px; align-items: center; padding: 6px 2px; font-size: 14px; border-bottom: 1px solid #f3f4f6; word-break: break-word; }
@@ -121,6 +122,7 @@
   .msg .avatar { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 15px; margin-top: 2px; }
   .msg .bubble { flex: 1; min-width: 0; max-width: 85%; background: #ffffff; border-radius: 10px; padding: 8px 10px; box-shadow: 0 1px 1px rgba(0,0,0,.06); }
   .msg.saya .bubble { background: #1e40af; flex: 0 1 auto; box-shadow: 0 1px 1px rgba(0,0,0,.06); }
+  .msg.sorot .bubble { box-shadow: 0 0 0 2px #f59e0b; }
   .msg.saya .text { color: #ffffff; }
   .msg.saya .meta b { color: #ffffff !important; }
   .msg.saya .meta { color: #dbeafe; }
@@ -407,6 +409,8 @@
   var listTerkirim = []; // daftar pesan yang sedang tampil (untuk tombol Balas)
   var bintangSet = {}; // kunci pesan -> true (pesan yang saya bintangi)
   var bintangList = []; // daftar bintang saya dari API
+  var lompatKeKunci = ''; // kunci pesan tujuan saat klik item berbintang di sidebar
+  var baruLompat = false; // true sesaat setelah lompat berhasil (supaya tidak ditarik ke bawah)
   var modePilih = false; // mode pilih beberapa pesan
   var terpilih = {}; // idx di listTerkirim -> true
   var menuIdx = null; // idx pesan yang menunya sedang terbuka
@@ -1323,17 +1327,22 @@
     document.getElementById('bintangTitle').textContent = '⭐ Berbintang (' + bintangList.length + ')';
     if (!bintangList.length) { el.innerHTML = '<div class="onempty">Belum ada pesan berbintang.</div>'; return; }
     var html = '';
-    bintangList.forEach(function (b) {
+    bintangList.forEach(function (b, i) {
       var roomNama = ((roomsSaatIni.filter(function (r) { return r.id === b.room; })[0]) || {}).name || b.room;
       var isi = b.teks ? potong(b.teks, 60) : ('📎 ' + (b.fileNama || ''));
-      html += '<div class="staritem" data-room="' + esc(b.room) + '">⭐ ' + esc(isi) +
+      html += '<div class="staritem" data-room="' + esc(b.room) + '" data-i="' + i + '">⭐ ' + esc(isi) +
         '<div class="smeta">' + esc(b.pengirim || '') + ' · ' + esc(roomNama) + ' · ' + esc(formatWaktu(b.waktu)) + '</div></div>';
     });
     el.innerHTML = html;
     el.querySelectorAll('.staritem').forEach(function (it) {
       it.onclick = function () {
         var roomId = it.getAttribute('data-room');
-        if (roomId && roomId !== roomAktif) {
+        var b = bintangList[parseInt(it.getAttribute('data-i'), 10)];
+        if (!b || !roomId) return;
+        var kunci = kunciPesan({ room: b.room, waktu: b.waktu, nama: b.pengirim, teks: b.teks, fileNama: b.fileNama });
+        if (roomId !== roomAktif) {
+          // Pindah room lalu lompat langsung ke pesan yang dibintangi.
+          lompatKeKunci = kunci;
           roomAktif = roomId;
           lastList = []; lastRenderKey = '';
           renderRooms(roomsSaatIni);
@@ -1342,6 +1351,13 @@
           muatPesan(true);
           muatUsers();
           pasangTinggiChat();
+        } else {
+          // Sudah di room itu — langsung lompat ke pesannya.
+          lompatKeKunci = kunci;
+          if (!lompatKePesan() && lastList.length) {
+            toast('Pesan itu sudah lama, tidak ada di tampilan saat ini.');
+            lompatKeKunci = '';
+          }
         }
       };
     });
@@ -1584,6 +1600,26 @@
   // Daftar bintang khusus room ini (V59): dibuka dari tombol ⭐ di header,
   // ada di setiap forum (publik maupun grup). Ketuk item untuk lompat ke
   // pesan itu di chat (kalau pesannya masih ada di tampilan saat ini).
+  // Lompat ke pesan yang kuncinya ada di lompatKeKunci (klik item berbintang di sidebar).
+  // Mengembalikan true kalau pesannya ketemu dan sudah di-scroll ke tengah layar.
+  function lompatKePesan() {
+    if (!lompatKeKunci) return false;
+    var idx = -1;
+    for (var i = 0; i < lastList.length; i++) {
+      if (kunciPesan(lastList[i]) === lompatKeKunci) { idx = i; break; }
+    }
+    if (idx < 0) return false;
+    var node = msgsEl.querySelector('.msg[data-i="' + idx + '"]');
+    if (!node) return false;
+    scrollMasuk = false; // matikan fase scroll-masuk supaya tidak ditarik lagi ke bawah
+    node.scrollIntoView({ block: 'center' });
+    node.classList.add('sorot');
+    setTimeout(function () { node.classList.remove('sorot'); }, 2500);
+    lompatKeKunci = '';
+    baruLompat = true;
+    return true;
+  }
+
   function bukaBintangRoom() {
     var roomNama = document.getElementById('rhName').textContent || 'room ini';
     var daftar = bintangList.filter(function (b) { return b.room === roomAktif; });
@@ -1707,8 +1743,14 @@
     var pertama = (lastRenderKey === '');
     lastRenderKey = key;
     renderPesan(lastList.concat(pending));
-    // Buka halaman / pindah room: langsung mentok ke bawah (V32, V63).
-    if (pertama && lastList.length) {
+    // Lompat ke pesan berbintang (klik dari sidebar): dahulukan dari scroll-masuk.
+    if (lompatKeKunci) {
+      if (!lompatKePesan() && lastList.length) {
+        toast('Pesan itu sudah lama, tidak ada di tampilan saat ini.');
+        lompatKeKunci = '';
+      }
+    } else if (pertama && lastList.length) {
+      // Buka halaman / pindah room: langsung mentok ke bawah (V32, V63).
       mulaiScrollMasuk();
     }
   }
@@ -1738,9 +1780,11 @@
         renderSemua();
         // V48/V63: daftar baru terisi setelah sebelumnya kosong (mis. GET pertama
         // kosong) — paksa scroll ke bawah, jangan andalkan "pertama" saja.
-        if (duluKosong && lastList.length) {
+        // Kecuali baru saja lompat ke pesan berbintang — jangan tarik lagi ke bawah.
+        if (duluKosong && lastList.length && !baruLompat) {
           mulaiScrollMasuk();
         }
+        baruLompat = false;
       })
       .catch(function (e) {
         memuat = false;

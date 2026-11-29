@@ -778,6 +778,7 @@
     var nm = namaInput.value.trim().slice(0, 12);
     namaInput.value = nm;
     localStorage.setItem('rd_nama', nm);
+    namaBentrokPernah = false; // V137: nama baru — boleh tampilkan error bentrok lagi kalau masih bentrok
     // Sesi kode lama terikat nama lama — ganti nama berarti masuk ulang pakai password.
     if (!sesiPassword && sesiToken) {
       berhentiInterval();
@@ -1074,8 +1075,21 @@
     });
   }
 
+  // V137: kalau heartbeat ditolak karena nama sudah dipakai orang lain
+  // (backend V38, case-insensitive), paksa ganti nama — tampilkan error sekali
+  // sampai user mengganti namanya (flag direset di handler change nama).
+  var namaBentrokPernah = false;
   function heartbeat() {
-    api('heartbeat', { nama: namaInput.value.trim(), vid: vid }, 'POST').catch(function () {});
+    api('heartbeat', { nama: namaInput.value.trim(), vid: vid }, 'POST').catch(function (e) {
+      var msg = (e && e.message) || '';
+      if (msg.indexOf('sudah dipakai') >= 0 && !namaBentrokPernah) {
+        namaBentrokPernah = true;
+        tampilErr(msg + ' Ketuk namamu di atas untuk mengganti.');
+        namaInput.disabled = false;
+        namaInput.focus();
+        namaInput.select();
+      }
+    });
   }
 
   function muatOnline() {

@@ -364,6 +364,8 @@
       <div class="sideinner" id="sideInner">
       <h3><span id="groupsTitle">💬 Grup</span><span><button class="toggle" id="sideToggle" type="button" title="Ringkas daftar">▾</button><button class="sideclose" id="sideClose" type="button" title="Tutup daftar">✕</button></span></h3>
       <div class="rooms" id="rooms"></div>
+      <h3 class="sideSecTitle" id="penontonHead" style="display:none"><span id="penontonTitle">👁 Penonton</span><button class="sectoggle" data-target="penontonList" type="button" title="Sembunyikan">▾</button></h3>
+      <div class="onlist" id="penontonList"></div>
       <h3><span id="onlineTitle">👥 Online</span><button class="sectoggle" data-target="onlist" type="button" title="Tampilkan">▸</button></h3>
       <div class="onlist hidden" id="onlist"><div class="onempty">Memuat...</div></div>
       <h3 class="sideSecTitle"><span id="offlineTitle">💤 Offline</span><button class="sectoggle" data-target="offlist" type="button" title="Tampilkan">▸</button></h3>
@@ -756,7 +758,8 @@
       named.unshift({ nama: 'Koda', viewer: false, warna: '#111827' });
     }
     lastOnline = { orang: named.length, penonton: viewers.length };
-    document.getElementById('onlineTitle').textContent = '👥 Online (' + (named.length + viewers.length) + ')';
+    // Online hanya berisi user bernama (penonton dipisah ke bagiannya sendiri di atas).
+    document.getElementById('onlineTitle').textContent = '👥 Online (' + named.length + ')';
     var saya = namaInput.value.trim().toLowerCase();
     var html = '';
     named.forEach(function (u) {
@@ -765,11 +768,32 @@
       html += '<div class="onuser"><span class="dot" style="background:' + esc(w) + '"></span>' + fotoKecil(u.nama, w) + '<span class="uname" style="color:' + esc(w) + '">' + labelSaya(u.nama) + '</span>' +
         (bisaDM ? '<button class="dmbtn" data-dm="' + esc(u.nama) + '" title="Chat individu dengan ' + esc(u.nama) + '">💬</button>' : '') + '</div>';
     });
-    viewers.forEach(function () {
-      html += '<div class="onuser viewer"><span class="dot"></span>👁 Penonton</div>';
-    });
     if (!html) html = '<div class="onempty">Belum ada yang online.</div>';
     document.getElementById('onlist').innerHTML = html;
+    // Penonton punya bagian sendiri tepat di atas Online. Kalau penonton baru
+    // muncul, bagiannya langsung terbuka; kalau user menutupnya sendiri, tetap
+    // tertutup sampai penonton habis lalu muncul lagi.
+    var pHead = document.getElementById('penontonHead');
+    var pList = document.getElementById('penontonList');
+    var pBtn = pHead.querySelector('.sectoggle');
+    if (viewers.length > 0) {
+      var baruMuncul = pHead.style.display === 'none';
+      pHead.style.display = '';
+      document.getElementById('penontonTitle').textContent = '👁 Penonton (' + viewers.length + ')';
+      var pHtml = '';
+      viewers.forEach(function () {
+        pHtml += '<div class="onuser viewer"><span class="dot"></span>👁 Penonton</div>';
+      });
+      pList.innerHTML = pHtml;
+      if (baruMuncul) {
+        pList.classList.remove('hidden');
+        pBtn.textContent = '▾';
+        pBtn.title = 'Sembunyikan';
+      }
+    } else {
+      pHead.style.display = 'none';
+      pList.innerHTML = '';
+    }
     document.getElementById('onlist').querySelectorAll('.dmbtn').forEach(function (b) {
       b.onclick = function () { bukaDM(b.getAttribute('data-dm'), b); };
     });

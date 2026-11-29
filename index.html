@@ -25,10 +25,10 @@
   .saya { opacity: .7; font-size: 12px; }
   .rooms { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
   .roomsMobile { display: none; }
-  /* Grup HP (V126/V127): hanya tampil di HP — daftar grup bisa di-minimize, anggota di kanan. */
-  .grupHp { display: none; }
+  /* Grup + Anggota HP (V126/V127/V130): hanya tampil di HP — dua tab terpisah,
+     masing-masing bisa di-minimize, seperti panel di desktop. */
+  .grupHp, .anggotaHp { display: none; }
   .grupHp-toggle { background: none; border: none; color: #111b21; font-size: 14px; font-weight: 700; cursor: pointer; padding: 4px 2px; text-align: left; }
-  .grupHp-isi { display: flex; gap: 10px; align-items: flex-start; }
   .grupHp-anggota { color: #667781; font-size: 13px; padding: 2px 0 0; }
   .grupHp-anggota .mline { display: inline-flex; align-items: center; }
   .grupHp-anggota .gdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #059669; margin-right: 4px; flex-shrink: 0; }
@@ -353,14 +353,14 @@
     .sidebar h3 .toggle { display: inline; }
     .sidebar.collapsed .onlist, .sidebar.collapsed .rooms { display: none; }
     /* Pindah room langsung dari atas chat — tanpa scroll ke bawah. */
-    .grupHp { display: block; margin-bottom: 8px; }
-    .grupHp.tutup .grupHp-isi { display: none; }
-    /* V127: grup di kiri, anggota di kanan (sampingan). */
-    .grupHp-isi { display: flex; gap: 10px; align-items: flex-start; }
-    .roomsMobile { flex: 1 1 auto; min-width: 0; display: flex; gap: 6px; overflow-x: auto; margin-bottom: 0; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+    /* V130: Grup dan Anggota dipisah jadi dua tab, masing-masing bisa dibuka/tutup. */
+    .grupHp, .anggotaHp { display: block; margin-bottom: 8px; }
+    .grupHp.tutup .roomsMobile { display: none; }
+    .anggotaHp.tutup .grupHp-anggota { display: none; }
+    .roomsMobile { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 0; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
     .roomsMobile .room { flex: 0 0 auto; flex-direction: row; padding: 6px 12px; border-radius: 999px; font-size: 13px; }
     .roomsMobile .room .rcount { margin-left: 4px; }
-    .grupHp-anggota { flex: 0 0 128px; max-width: 128px; border-left: 1px solid #e5e7eb; padding-left: 10px; }
+    .grupHp-anggota { padding: 2px 2px 0; }
     .grupHp-anggota .mline { display: flex; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* Tombol PapaBot (V126): di HP dibuat lebih besar + jelas di atas composer. */
     .papabtn { bottom: 110px; right: 12px; padding: 12px 16px; font-size: 15px; }
@@ -453,11 +453,12 @@
     </aside>
     <div class="maincol">
       <div class="grupHp" id="grupHp">
-        <button class="grupHp-toggle" id="grupHpToggle" type="button" onclick="toggleGrupHp()">💬 Grup &amp; Anggota <span id="grupHpPanah">▾</span></button>
-        <div class="grupHp-isi" id="grupHpIsi">
-          <div class="roomsMobile" id="roomsMobile"></div>
-          <div class="grupHp-anggota" id="anggotaHp"></div>
-        </div>
+        <button class="grupHp-toggle" id="grupHpToggle" type="button" onclick="toggleGrupHp()">💬 Grup <span id="grupHpPanah">▾</span></button>
+        <div class="roomsMobile" id="roomsMobile"></div>
+      </div>
+      <div class="anggotaHp" id="anggotaHpWrap">
+        <button class="grupHp-toggle" id="anggotaHpToggle" type="button" onclick="toggleAnggotaHp()">👥 Anggota <span id="anggotaHpPanah">▾</span></button>
+        <div class="grupHp-anggota" id="anggotaHp"></div>
       </div>
       <div class="roomheader" id="roomheader">
         <div class="rh-avatar emoji" id="rhAvatar">🌐</div>
@@ -1521,7 +1522,8 @@
     }
   }
 
-  // Grup HP bisa di-minimize/unhide (V126): tombol 💬 Grup di atas chat.
+  // Grup + Anggota HP bisa di-minimize/unhide sendiri-sendiri (V126/V130):
+  // tombol 💬 Grup di atas chat, tombol 👥 Anggota di bawahnya.
   var grupHpBuka = true;
   function toggleGrupHp() {
     grupHpBuka = !grupHpBuka;
@@ -1529,6 +1531,14 @@
     var p = document.getElementById('grupHpPanah');
     if (w) w.classList.toggle('tutup', !grupHpBuka);
     if (p) p.textContent = grupHpBuka ? '▾' : '▸';
+  }
+  var anggotaHpBuka = true;
+  function toggleAnggotaHp() {
+    anggotaHpBuka = !anggotaHpBuka;
+    var w = document.getElementById('anggotaHpWrap');
+    var p = document.getElementById('anggotaHpPanah');
+    if (w) w.classList.toggle('tutup', !anggotaHpBuka);
+    if (p) p.textContent = anggotaHpBuka ? '▾' : '▸';
   }
 
   // Anggota + status online di bar atas chat (rhMembers): tiap nama dapat titik

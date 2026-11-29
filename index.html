@@ -978,11 +978,16 @@
     { bg: '#ede9fe', garis: '#8b5cf6' },
     { bg: '#cffafe', garis: '#06b6d4' }
   ];
-  function warnaGrup(id) {
-    var h = 0;
+  function idxWarnaGrup(id) {
+    // FNV-1a — sebarannya jauh lebih baik daripada h*31 untuk id yang mirip
+    // ("rmx0jrdkk" vs "rmx0n98ap" tidak lagi jatuh ke warna yang sama).
+    var h = 2166136261 >>> 0;
     id = String(id || '');
-    for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-    return WARNA_GRUP[h % WARNA_GRUP.length];
+    for (var i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h % WARNA_GRUP.length;
+  }
+  function warnaGrup(id) {
+    return WARNA_GRUP[idxWarnaGrup(id)];
   }
   // Pindah ke room lain: tampilkan cache pesan langsung (instan, tanpa tunggu
   // API ~2 detik), lalu segarkan dari server di belakang. Dipakai klik room
@@ -1021,6 +1026,7 @@
     roomsMobileEl.innerHTML = '';
     var saya = namaInput.value.trim().toLowerCase();
     var bolehKelola = (saya === 'andi');
+    var warnaDipakai = {}; // supaya tidak ada dua grup yang warnanya sama
     rooms.forEach(function (r) {
       var wrap = document.createElement('span');
       wrap.className = 'roomwrap';
@@ -1045,7 +1051,16 @@
         }
       }
       b.className = 'room' + (r.id === roomAktif ? ' active' : '') + (dipantau ? ' pantau' : '');
-      var wGrup = r.dm ? null : warnaGrup(r.id);
+      // Warna grup: hash id sebagai titik awal; kalau warnanya sudah dipakai
+      // grup lain, geser ke warna berikutnya yang masih kosong — jadi tiap
+      // grup beda warna, dan grup baru dapat warna "random" yang belum dipakai.
+      var wGrup = null;
+      if (!r.dm) {
+        var idxW = idxWarnaGrup(r.id), coba = 0;
+        while (warnaDipakai[idxW] && coba < WARNA_GRUP.length) { idxW = (idxW + 1) % WARNA_GRUP.length; coba++; }
+        warnaDipakai[idxW] = true;
+        wGrup = WARNA_GRUP[idxW];
+      }
       b.innerHTML = '<span class="rname">' + (wGrup ? '<span class="ricon" style="background:' + wGrup.bg + '">' + esc(ikonTampil) + '</span>' : '') + '<span class="rtext">' + esc(wGrup ? namaTampil : (ikonTampil + ' ' + namaTampil)) + '</span>' + (r.privat && !r.dm && jmlAnggota ? '<span class="rcount">' + jmlAnggota + '</span>' : '') + '<span class="ractions"></span></span>';
       if (wGrup) b.style.borderLeft = '3px solid ' + wGrup.garis;
       var ract = b.querySelector('.ractions');

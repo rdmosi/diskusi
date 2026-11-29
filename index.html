@@ -345,7 +345,7 @@
       <div class="onlist hidden" id="onlist"><div class="onempty">Memuat...</div></div>
       <h3 class="sideSecTitle"><span id="offlineTitle">💤 Offline</span><button class="sectoggle" data-target="offlist" type="button" title="Tampilkan">▸</button></h3>
       <div class="onlist hidden" id="offlist"><div class="onempty">Memuat...</div></div>
-      <h3 class="sideSecTitle"><span id="usersTitle">👥 Semua User</span><button class="sectoggle" data-target="usersList" type="button" title="Tampilkan">▸</button></h3>
+      <h3 class="sideSecTitle" id="usersHead" style="display:none"><span id="usersTitle">👥 Semua User</span><button class="sectoggle" data-target="usersList" type="button" title="Tampilkan">▸</button></h3>
       <div class="onlist hidden" id="usersList"><div class="onempty">Memuat...</div></div>
       <h3 class="sideSecTitle"><span id="bintangTitle">⭐ Berbintang</span><button class="sectoggle" data-target="bintangList" type="button" title="Tampilkan">▸</button></h3>
       <div class="onlist hidden" id="bintangList"><div class="onempty">Belum ada pesan berbintang.</div></div>
@@ -807,6 +807,16 @@
     var img = document.getElementById('fotoAtas');
     var foto = nm ? fotoLink(nm) : '';
     if (foto) { img.src = foto; img.style.display = ''; } else { img.removeAttribute('src'); img.style.display = 'none'; }
+    aturSemuaUser();
+  }
+
+  // Daftar "Semua User" hanya boleh dilihat Andi (Pengawas).
+  function aturSemuaUser() {
+    var andi = namaKu().toLowerCase() === 'andi';
+    var head = document.getElementById('usersHead');
+    var list = document.getElementById('usersList');
+    if (head) head.style.display = andi ? '' : 'none';
+    if (list) list.style.display = andi ? '' : 'none';
   }
   // Ganti foto profil sendiri: pilih gambar → upload → simpan ke tab Foto.
   document.getElementById('gantiFotoBtn').addEventListener('click', function () {

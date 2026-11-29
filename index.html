@@ -1960,6 +1960,7 @@
       html += '</div></div>';
     });
     var dekatBawah = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 40;
+    var scrollLama = msgsEl.scrollTop; // V135: simpan posisi scroll sebelum render ulang
     msgsEl.innerHTML = html;
     msgsEl.querySelectorAll('.replybtn').forEach(function (b) {
       b.onclick = function () {
@@ -1981,6 +1982,11 @@
       };
     });
     if (dekatBawah || scrollMasuk) scrollBawah();
+    // V135: user sedang lihat pesan lama (mis. habis lompat ke pesan berbintang) —
+    // pulihkan posisi scrollnya. Tanpa ini, innerHTML di atas me-reset scroll
+    // (biasanya ke paling atas) sehingga chat "gak bisa naik" / lompatan ke
+    // bintang langsung hilang begitu ada render ulang (polling 3 detik).
+    else msgsEl.scrollTop = scrollLama;
   }
 
   // ---------- Fitur pesan: teruskan, salin, bintang, pilih, hapus (V57) ----------
@@ -3109,7 +3115,15 @@
         tutupModal();
         if (idx >= 0) {
           var node = msgsEl.querySelector('.msg[data-i="' + idx + '"]');
-          if (node) node.scrollIntoView({ block: 'center' });
+          if (node) {
+            // V135: matikan fase scroll-masuk + tandai baru lompat, seperti
+            // lompatKePesan(), supaya lompatan tidak ditarik lagi ke bawah.
+            scrollMasuk = false;
+            node.scrollIntoView({ block: 'center' });
+            node.classList.add('sorot');
+            setTimeout(function () { node.classList.remove('sorot'); }, 2500);
+            baruLompat = true;
+          }
         } else {
           toast('Pesan itu sudah lama, tidak ada di tampilan saat ini.');
         }

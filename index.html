@@ -858,39 +858,71 @@
     if (!f) return;
     if (!/^image\//.test(f.type || '')) { tampilErr('Pilih file gambar (JPG/PNG/GIF/WebP).'); inp.value = ''; return; }
     if (f.size > 5 * 1024 * 1024) { tampilErr('Foto profil maksimal 5 MB.'); inp.value = ''; return; }
-    var reader = new FileReader();
-    reader.onload = function (e) {
-      var base64 = String(e.target.result).split(',')[1];
+    if (!namaKu()) { tampilErr('Isi nama dulu sebelum ganti foto profil.'); inp.value = ''; return; }
+    var namaSaya = namaKu();
+    // Upload foto: tampilkan pratinjau lokal SEGERA (tanpa menunggu server),
+    // lalu kirim ke server di belakang layar.
+    function tampilPratinjau(blob, namaFile, tipe) {
+      var urlLokal = URL.createObjectURL(blob);
+      fotoMap[namaSaya.toLowerCase()] = urlLokal;
+      tulisAtasNama();
+      if (lastList && lastList.length) renderPesan(lastList);
       statusEl.textContent = 'Mengunggah foto profil...';
-      api('setFoto', { nama: namaKu(), fileName: f.name, mimeType: f.type, base64: base64 }, 'POST')
-        .then(function (r) {
-          // Foto langsung tampil tanpa menunggu muatFoto/getFoto — pakai link
-          // yang dikembalikan server, supaya tidak terasa "tidak muncul".
-          if (r && r.link) fotoMap[namaKu().toLowerCase()] = r.link;
-          tampilOk('Update foto profil berhasil!');
-          inp.value = '';
-          tulisAtasNama();
-          if (lastList && lastList.length) renderPesan(lastList);
-          muatFoto();
-        })
-        .catch(function (err) {
-          // Respons POST Google sering 411 padahal tulisannya berhasil —
-          // verifikasi lewat GET sebelum bilang gagal.
-          muatFoto();
-          setTimeout(function () {
-            if (fotoLink(namaKu())) {
-              tampilOk('Update foto profil berhasil!');
-              tulisAtasNama();
-              if (lastList && lastList.length) renderPesan(lastList);
-            } else {
-              tampilErr('Gagal mengganti foto profil: ' + err.message);
-            }
+      var rd = new FileReader();
+      rd.onload = function (e) {
+        var base64 = String(e.target.result).split(',')[1];
+        api('setFoto', { nama: namaSaya, fileName: namaFile, mimeType: tipe, base64: base64 }, 'POST')
+          .then(function (r) {
+            // Ganti pratinjau lokal dengan link server (buat user lain + reload).
+            if (r && r.link) fotoMap[namaSaya.toLowerCase()] = r.link;
+            tampilOk('Update foto profil berhasil!');
             inp.value = '';
-          }, 1500);
-        });
+            tulisAtasNama();
+            if (lastList && lastList.length) renderPesan(lastList);
+            muatFoto();
+          })
+          .catch(function (err) {
+            // Respons POST Google sering 411 padahal tulisannya berhasil —
+            // verifikasi lewat GET sebelum bilang gagal.
+            muatFoto();
+            setTimeout(function () {
+              if (fotoLink(namaSaya)) {
+                tampilOk('Update foto profil berhasil!');
+                tulisAtasNama();
+                if (lastList && lastList.length) renderPesan(lastList);
+              } else {
+                tampilErr('Gagal mengganti foto profil: ' + err.message);
+              }
+              inp.value = '';
+            }, 1500);
+          });
+      };
+      rd.onerror = function () { tampilErr('Gagal membaca file.'); inp.value = ''; };
+      rd.readAsDataURL(blob);
+    }
+    // GIF dibiarkan apa adanya (supaya animasi tidak hilang); lainnya
+    // diperkecil ke maks 800px (JPEG 0.85) supaya upload jauh lebih cepat —
+    // foto 2,6 MB jadi sekitar 100–200 KB.
+    if ((f.type || '') === 'image/gif') { tampilPratinjau(f, f.name, f.type); return; }
+    var img = new Image();
+    var urlAsal = URL.createObjectURL(f);
+    img.onload = function () {
+      URL.revokeObjectURL(urlAsal);
+      var maks = 800;
+      var w = img.naturalWidth, h = img.naturalHeight;
+      var skala = Math.min(1, maks / Math.max(w, h));
+      var cw = Math.max(1, Math.round(w * skala)), ch = Math.max(1, Math.round(h * skala));
+      var cv = document.createElement('canvas');
+      cv.width = cw; cv.height = ch;
+      cv.getContext('2d').drawImage(img, 0, 0, cw, ch);
+      cv.toBlob(function (blob) {
+        if (!blob) { tampilPratinjau(f, f.name, f.type); return; }
+        var namaJpg = (f.name || 'foto').replace(/\.[^.]*$/, '') + '.jpg';
+        tampilPratinjau(blob, namaJpg, 'image/jpeg');
+      }, 'image/jpeg', 0.85);
     };
-    reader.onerror = function () { tampilErr('Gagal membaca file.'); inp.value = ''; };
-    reader.readAsDataURL(f);
+    img.onerror = function () { URL.revokeObjectURL(urlAsal); tampilPratinjau(f, f.name, f.type); };
+    img.src = urlAsal;
   });
   document.getElementById('atasToggle').addEventListener('click', function () {
     var isi = document.getElementById('atasIsi');

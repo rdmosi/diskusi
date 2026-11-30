@@ -267,6 +267,10 @@
   .papa-bot .pb-aksi { display: flex; gap: 6px; flex-wrap: wrap; }
   .papa-bot .pb-aksi button { background: #fff; border: 1px solid #d1d7db; border-radius: 8px; padding: 5px 9px; font-size: 12px; cursor: pointer; color: #111b21; }
   .papa-bot .pb-aksi button.danger { color: #dc2626; }
+  .papa-bot .pb-rename { margin-top: 8px; }
+  .papa-bot .pb-kode { margin-top: 8px; }
+  .papa-bot .pb-rename button { background: #fff; border: 1px solid #d1d7db; border-radius: 8px; padding: 5px 9px; font-size: 12px; cursor: pointer; color: #111b21; margin-right: 6px; }
+  .papa-err { color: #dc2626; font-size: 12px; margin-top: 6px; }
   .papa-note { font-size: 12px; color: #667781; margin: 4px 0 10px; }
   /* Telp + video Koda (V123): 0 token — STT/TTS Web Speech API browser + Jitsi gratis. */
   .telpbtn { background: #fff; border: 1px solid #d1d7db; border-radius: 50%; width: 26px; height: 26px; padding: 0; font-size: 13px; cursor: pointer; flex-shrink: 0; }
@@ -359,6 +363,10 @@
     .rh-btn { padding: 6px 8px; }
     .gantifoto, .hapusfoto { padding: 3px 8px; }
     .roomheader { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
+    /* V138: di HP, header room (nama room + tombol aksi) dibuat netap di atas
+       saat scroll — biar nama room dan tombol ⭐ 📁 ☑ selalu kelihatan tanpa
+       harus scroll balik ke atas. */
+    .roomheader { position: sticky; top: 0; z-index: 60; box-shadow: 0 2px 8px rgba(0,0,0,.10); }
     /* V129: di HP, daftar anggota di header room disembunyikan — anggota hanya
        tampil di tab Grup (grupHp), supaya tombol 💬 Grup benar-benar menutup
        semuanya (chip + anggota) dan tidak ada daftar anggota ganda. */
@@ -422,14 +430,14 @@
       <button id="masukBtn" type="button">Masuk</button>
     </form>
     <div class="lockerr" id="lockErr"></div>
-    <!-- V125: masuk sebagai agen PapaBot (Nama + API kunci pairing, tanpa password forum). -->
+    <!-- V125: masuk sebagai agen PapaBot (Nama + token bot, tanpa password forum). V38: token bot = kredensial pairing; kunci PAPA tetap diterima selama transisi. -->
     <button id="agenToggle" type="button" class="agen-toggle">🤖 Masuk sebagai Agen ▸</button>
     <div id="agenForm" class="hidden" style="margin-top:8px">
       <input id="agenNama" type="text" maxlength="30" placeholder="Nama agen (mis. Tim Riset)" autocomplete="off">
-      <input id="agenApi" type="password" placeholder="API (kunci pairing PAPA-...)" autocomplete="off">
+      <input id="agenApi" type="password" placeholder="Token bot (kd-bot-...)" autocomplete="off">
       <button id="agenBtn" type="button">Hubungkan Agen</button>
       <div class="lockerr" id="agenErr"></div>
-      <p class="agen-note">Khusus agen PapaBot. Kunci pairing sekali pakai dan terikat nama agen.</p>
+      <p class="agen-note">Khusus agen PapaBot. Token bot dipakai sekali untuk pairing dan terikat nama agen.</p>
     </div>
   </div>
 </div>
@@ -475,8 +483,8 @@
       </div>
     </aside>
     <div class="maincol">
-      <div class="grupHp" id="grupHp">
-        <button class="grupHp-toggle" id="grupHpToggle" type="button" onclick="toggleGrupHp()">💬 Grup <span id="grupHpPanah">▾</span></button>
+      <div class="grupHp tutup" id="grupHp">
+        <button class="grupHp-toggle" id="grupHpToggle" type="button" onclick="toggleGrupHp()">💬 Grup <span id="grupHpPanah">▸</span></button>
         <div class="roomsMobile" id="roomsMobile"></div>
       </div>
       <div class="anggotaHp" id="anggotaHpWrap">
@@ -1609,7 +1617,7 @@
 
   // Grup + Anggota HP bisa di-minimize/unhide sendiri-sendiri (V126/V130):
   // tombol 💬 Grup di atas chat, tombol 👥 Anggota di bawahnya.
-  var grupHpBuka = true;
+  var grupHpBuka = false; // V138: tab Grup di HP mulai TERTUTUP saat masuk
   function toggleGrupHp() {
     grupHpBuka = !grupHpBuka;
     var w = document.getElementById('grupHp');
@@ -2541,11 +2549,14 @@
         var aktif = b.status === 'aktif';
         var arsip = String(b.status || '').indexOf('arsip') === 0;
         var aksi = '<button type="button" onclick="lihatKodeBot(\'' + b.id + '\')">🔑 Kode</button>';
+        var bisaRename = String(b.nama || '').toLowerCase() !== 'ketua koda';
+        if (bisaRename) aksi += '<button type="button" onclick="mintaGantiNamaBot(\'' + b.id + '\')">✎ Ganti Nama</button>';
         if (aktif) aksi += '<button type="button" onclick="aksiBot(\'' + b.id + '\', \'arsipBot\', \'Arsipkan bot ini (ngopi dulu)?\')">💤 Arsipkan</button>';
         if (arsip) aksi += '<button type="button" onclick="aksiBot(\'' + b.id + '\', \'pulihkanBot\', \'\')">↩️ Pulihkan</button>';
         aksi += '<button type="button" class="danger" onclick="aksiBot(\'' + b.id + '\', \'hapusBot\', \'Hapus bot ini PERMANEN? Token dicabut, tidak bisa dikembalikan.\')">🗑 Hapus</button>';
         var meta = esc(b.peran || '') + ' · ' + b.rooms.map(namaRoomPapa).map(esc).join(', ') + ' · ' + esc(b.status) + (b.diarsipkan ? ' · ' + esc(b.diarsipkan) : '');
-        return '<div class="papa-bot"><div class="pb-nama">' + esc(b.nama) + '</div><div class="pb-meta">' + meta + '</div><div class="pb-aksi">' + aksi + '</div></div>';
+        var editorRename = bisaRename ? '<div class="pb-rename" style="display:none"><input class="papa-field" type="text" maxlength="30" value="' + esc(b.nama) + '" autocomplete="off"><button type="button" onclick="simpanGantiNamaBot(\'' + b.id + '\')">Simpan</button><button type="button" onclick="batalGantiNamaBot(\'' + b.id + '\')">Batal</button><div class="papa-err"></div></div>' : '';
+        return '<div class="papa-bot" data-bot-id="' + b.id + '"><div class="pb-nama">' + esc(b.nama) + '</div><div class="pb-meta">' + meta + '</div><div class="pb-aksi">' + aksi + '</div>' + editorRename + '<div class="pb-kode" style="display:none"></div></div>';
       }).join('');
     }).catch(function (e) { el.innerHTML = '<div class="papa-note">Gagal memuat daftar bot: ' + esc(e.message) + '</div>'; });
   }
@@ -2621,19 +2632,134 @@
         hasilEl.innerHTML = '<div class="papa-note">Gagal: ' + esc(e.message) + '</div>';
       });
   }
+  // V138: Kode tampil sebagai breakdown DI BAWAH baris bot itu (Andi, 30 Nov
+  // 2026) — bukan lagi di #papaKode di atas daftar. Klik Kode lagi = tutup.
+  // Hanya satu breakdown terbuka (klik bot lain menutup yang sebelumnya).
+  // #papaKode di atas daftar TETAP untuk hasil buat bot baru (buatBotBaru).
   function lihatKodeBot(id) {
+    var row = cariBarisBotEl(id);
+    if (!row) return;
+    var kd = row.querySelector('.pb-kode');
+    if (!kd) return;
+    if (kd.style.display !== 'none' && kd.getAttribute('data-bot') === id) { kd.style.display = 'none'; kd.innerHTML = ''; return; }
+    document.querySelectorAll('.pb-kode').forEach(function (el) { el.style.display = 'none'; el.innerHTML = ''; });
+    kd.innerHTML = '<div class="papa-note">Memuat kode...</div>';
+    kd.style.display = '';
+    kd.setAttribute('data-bot', id);
     api('statusBot', { oleh: 'Andi', id: id }).then(function (b) {
-      var el = document.getElementById('papaKode');
-      if (el) { el.innerHTML = kodeBotHtml(b); }
-      else bukaModal('👴 PapaBot — Kode Bot', kodeBotHtml(b));
-    }).catch(function (e) { tampilErr(e.message); });
+      kd.innerHTML = kodeBotHtml(b);
+    }).catch(function (e) {
+      kd.innerHTML = '<div class="papa-err">Gagal memuat kode: ' + esc(e.message) + '</div>';
+    });
   }
+  // ----- Aksi bot (V138): pola buatBotBaru() — verifikasi lewat GET -----
+  // POST ke Apps Script sering balas HTTP 411 padahal tulisannya berhasil,
+  // jadi abaikan error POST lalu verifikasi lewat GET (statusBot) apakah
+  // status baris berubah jadi '*-diminta'. Hasil tampil DI DALAM modal
+  // (#papaHasil), bukan tampilErr (bug S7: #err ada di bawah overlay modal
+  // sehingga error tidak terlihat). Daftar dimuat ulang setelah sukses.
+  var STATUS_DIMINTA = { arsipBot: 'arsip-diminta', pulihkanBot: 'pulihkan-diminta', hapusBot: 'hapus-diminta' };
   function aksiBot(id, aksi, pesanConfirm) {
     if (pesanConfirm && !confirm(pesanConfirm)) return;
-    api(aksi, { oleh: 'Andi', id: id }, 'POST').then(function () {
-      toast('Perintah dikirim ke PapaBot.');
-      setTimeout(muatDaftarBot, 12000);
-    }).catch(function (e) { tampilErr(e.message); });
+    var hasilEl = document.getElementById('papaHasil');
+    var target = STATUS_DIMINTA[aksi] || '';
+    function tampilHasil(html) { if (hasilEl) hasilEl.innerHTML = html; }
+    tampilHasil('<div class="papa-note">Mengirim perintah ke PapaBot...</div>');
+    var errPost = null;
+    api(aksi, { oleh: 'Andi', id: id }, 'POST').catch(function (e) {
+      // POST Google sering timeout/411 padahal tulisannya berhasil —
+      // lanjut verifikasi lewat GET (pola buatBotBaru).
+      errPost = e;
+    }).then(function () { return tungguStatusBot(id, target, 5); }).then(function (ok) {
+      if (ok) {
+        var pesan = aksi === 'hapusBot' ? 'Perintah hapus tercatat — PapaBot akan memprosesnya (token dicabut, tidak bisa dikembalikan).' :
+          aksi === 'arsipBot' ? 'Perintah arsip tercatat — PapaBot akan mengarsipkan bot ini (ngopi dulu).' :
+          'Perintah pulihkan tercatat — PapaBot akan memulihkan bot ini.';
+        tampilHasil('<div class="papa-note">' + pesan + '</div>');
+        muatDaftarBot();
+      } else {
+        var msg = (errPost && errPost.message && errPost.message.indexOf('HTTP') !== 0) ? errPost.message : 'Perintah tidak tercatat — coba lagi. (Kalau terus gagal, beri tahu Koda.)';
+        tampilHasil('<div class="papa-err">Gagal: ' + esc(msg) + '</div>');
+      }
+    }).catch(function (e) {
+      tampilHasil('<div class="papa-err">Gagal: ' + esc(e.message) + '</div>');
+    });
+  }
+  function tungguStatusBot(id, target, maks) {
+    // Poll statusBot tiap 3 detik sampai status baris == target atau habis.
+    // Kalau baris hilang (sync sudah menghapusnya), itu sukses hanya untuk hapusBot.
+    return new Promise(function (selesai) {
+      var n = 0;
+      var timer = setInterval(function () {
+        n++;
+        api('statusBot', { oleh: 'Andi', id: id }).then(function (b) {
+          if ((b && b.status === target) || n >= maks) { clearInterval(timer); selesai(!!(b && b.status === target)); }
+        }).catch(function () {
+          api('daftarBot', { oleh: 'Andi' }).then(function (list) {
+            var masihAda = (list || []).some(function (x) { return x.id === id; });
+            if (!masihAda || n >= maks) { clearInterval(timer); selesai(!masihAda && target === 'hapus-diminta'); }
+          }).catch(function () {
+            if (n >= maks) { clearInterval(timer); selesai(false); }
+          });
+        });
+      }, 3000);
+    });
+  }
+  // ----- Ganti nama bot (V138): tombol ✎ di tiap baris modal PapaBot -----
+  // Validasi di frontend + backend (apiGantiNamaBot): tidak kosong, maks 30
+  // karakter, bukan Andi/Koda/Ketua Koda, bukan nama bot lain. Error tampil
+  // DI DALAM modal (div .papa-err di baris itu) — bukan tampilErr (bug S7:
+  // #err ada di bawah overlay modal sehingga tidak terlihat).
+  // Ketua Koda tidak bisa diganti namanya (identitas loop bot).
+  function cariBarisBotEl(id) {
+    var rows = document.querySelectorAll('.papa-bot[data-bot-id]');
+    for (var i = 0; i < rows.length; i++) if (rows[i].getAttribute('data-bot-id') === id) return rows[i];
+    return null;
+  }
+  function mintaGantiNamaBot(id) {
+    var row = cariBarisBotEl(id);
+    if (!row) return;
+    document.querySelectorAll('.pb-rename').forEach(function (el) { el.style.display = 'none'; });
+    var ed = row.querySelector('.pb-rename');
+    if (!ed) return;
+    ed.style.display = '';
+    var err = ed.querySelector('.papa-err');
+    if (err) err.textContent = '';
+    var inp = ed.querySelector('input');
+    if (inp) { inp.focus(); inp.select(); }
+  }
+  function batalGantiNamaBot(id) {
+    var row = cariBarisBotEl(id);
+    if (!row) return;
+    var ed = row.querySelector('.pb-rename');
+    if (ed) ed.style.display = 'none';
+  }
+  function simpanGantiNamaBot(id) {
+    var b = daftarBotTerakhir.filter(function (x) { return x.id === id; })[0];
+    var row = cariBarisBotEl(id);
+    if (!b || !row) return;
+    var ed = row.querySelector('.pb-rename');
+    var inp = ed ? ed.querySelector('input') : null;
+    var errEl2 = ed ? ed.querySelector('.papa-err') : null;
+    function gagal(pesan) { if (errEl2) errEl2.textContent = pesan; }
+    var baru = (inp.value || '').trim();
+    if (!baru) { gagal('Isi nama baru dulu.'); inp.focus(); return; }
+    if (baru.length > 30) { gagal('Nama maksimal 30 karakter.'); return; }
+    var rendah = baru.toLowerCase();
+    if (rendah === 'andi' || rendah === 'koda' || rendah === 'ketua koda') { gagal('Nama "' + baru + '" tidak boleh dipakai.'); return; }
+    if (rendah === String(b.nama || '').toLowerCase()) { gagal('Nama baru sama dengan nama sekarang.'); return; }
+    if (daftarBotTerakhir.some(function (x) { return x.id !== id && String(x.nama || '').toLowerCase() === rendah; })) { gagal('Bot "' + baru + '" sudah ada — pakai nama lain.'); return; }
+    if (errEl2) errEl2.textContent = 'Menyimpan...';
+    api('gantiNamaBot', { oleh: 'Andi', id: id, namaBot: baru }, 'POST').then(function () {
+      toast('Nama bot diganti jadi "' + baru + '".');
+      muatDaftarBot();
+    }).catch(function (e) {
+      // POST Google sering timeout/411 padahal tulisannya berhasil — verifikasi lewat GET.
+      api('statusBot', { oleh: 'Andi', id: id }).then(function (bb) {
+        if (bb && String(bb.nama || '') === baru) { toast('Nama bot diganti jadi "' + baru + '".'); muatDaftarBot(); }
+        else gagal(e.message || 'Gagal mengganti nama.');
+      }).catch(function () { gagal(e.message || 'Gagal mengganti nama.'); });
+    });
   }
   aturPapaBtn();
   // ----- Telp + video Koda (V123): 0 token Muse -----
@@ -3681,7 +3807,7 @@
     var errEl = document.getElementById('agenErr');
     errEl.textContent = '';
     if (!nm) { errEl.textContent = 'Isi nama agen dulu ya.'; return; }
-    if (!ap) { errEl.textContent = 'Isi API (kunci pairing) dulu ya.'; return; }
+    if (!ap) { errEl.textContent = 'Isi token bot dulu ya.'; return; }
     api('pairAgen', { nama: nm, api: ap }, 'POST').then(function (r) {
       sesiToken = r.token;
       sesiPassword = false;

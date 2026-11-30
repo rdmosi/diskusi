@@ -351,7 +351,12 @@
   .lockcard .agen-toggle { background: transparent; color: #667781; font-size: 13px; padding: 6px; margin-bottom: 0; }
   .lockcard .agen-note { color: #667781; font-size: 12px; margin: 4px 0 0; }
   @media (max-width: 760px) {
-    html, body { overflow-x: hidden; }
+    /* V138b: overflow-x: clip (bukan hidden) — hidden di body membuat body jadi
+       scroll container dan MEMATAHKAN position: sticky di iOS Safari, jadi
+       header room tidak nempel saat scroll. clip tetap memotong luapan
+       horizontal tanpa membuat scroll container, jadi sticky jalan. Baris
+       hidden di atasnya fallback buat browser lama yang belum kenal clip. */
+    html, body { overflow-x: hidden; overflow-x: clip; }
     .wrap { padding: 8px; }
     header { padding: 10px 12px; }
     header h1 { font-size: 18px; }
